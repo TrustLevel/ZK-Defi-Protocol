@@ -18,7 +18,6 @@ import { quantityOf, unitOf, repayAmount, sharePriceUp, sharePriceDown } from ".
 import { buildSets } from "../src/mpf.mjs";
 
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
-const blueprint = read("../../../contracts/plutus.json");
 const hashOf = (data) => resolveDataHash(data, "JSON");
 
 const CYCLES = [
@@ -40,7 +39,8 @@ function redeemerOf(R) {
 for (const { name, fixture, deployment } of CYCLES) {
   const cycle = read(fixture);
   const D = read(deployment);
-  const S = deriveScripts(blueprint, D.seed, D.vkeys);
+  // Each deployment names the blueprint it was created from.
+  const S = deriveScripts(read("../../../" + D.blueprint), D.seed, D.vkeys);
   const txs = cycle.txs.map((label) => ({ label, ...cycle[label] }));
   const poolIn = (tx) => tx.inputs.find((i) => !i.reference && i.address === S.POOL_ADDRESS);
   const poolOut = (tx) => tx.outputs.find((o) => o.address === S.POOL_ADDRESS);

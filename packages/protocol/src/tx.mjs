@@ -16,7 +16,7 @@
  */
 import {
   poolDatum, depositDatum, loanTag, outputReference,
-  R_AddLiquidity, R_DepositCollateral, R_Borrow, R_Repay, R_Unlock, R_WithdrawLiquidity,
+  R_AddLiquidity, R_DepositCollateral, R_Borrow, R_Repay, R_Unlock, R_WithdrawLiquidity, R_Reclaim, R_ReclaimDeposit,
 } from "./plutus.mjs";
 
 const lovelaceOf = (utxo) => BigInt(utxo.output.amount.find((a) => a.unit === "lovelace").quantity);
@@ -218,6 +218,33 @@ export function buildUnlock(txb, { S, deployment, pool, deposit, unlockTo, proof
     .txInRedeemerValue(R_Unlock(proof, pool.utxo.input.txHash, pool.utxo.input.outputIndex), "JSON")
     .readOnlyTxInReference(pool.utxo.input.txHash, pool.utxo.input.outputIndex)
     .readOnlyTxInReference(deployment.vkeys.txHash, deployment.vkeys.settlementIdx)
+    .txOut(unlockTo, output.amount)
+    .txOutInlineDatumValue(outputReference(input.txHash, input.outputIndex), "JSON");
+  return payWith(txb, payer);
+}
+
+// Reclaim: collateral that never backed a loan. Spends the pool under
+// ReclaimCollateral (the reclaim proof binds the deposit's commitment to its loan
+// nullifier N; N enters the loans set as reclaimed: loansProof / newLoansRoot
+// from mpf.buildSets(...).reclaim) together with the deposit under
+// ReclaimDeposit. The pool's value is unchanged; the full deposit goes to its
+// unlock_to, tagged with the spent deposit's reference, as in unlock. The
+// deposit must be the only collateral input.
+export function buildReclaim(txb, { S, deployment, pool, deposit, unlockTo, proof, nullifier, loansProof, newLoansRoot, payer, now = Date.now(), network = "preprod" }) {
+  if (!deployment.vkeys.reclaim) throw new Error("this deployment has no reclaim path");
+  const d = pool.datum;
+  const cont = { ...d, loans: newLoansRoot, last_updated: now };
+  spendPool(txb, S, deployment, pool, R_Reclaim(proof, nullifier, loansProof), network)
+    .readOnlyTxInReference(deployment.vkeys.reclaim.txHash, deployment.vkeys.reclaim.index);
+  const { input, output } = deposit;
+  txb
+    .spendingPlutusScriptV3()
+    .txIn(input.txHash, input.outputIndex, output.amount, S.COLLATERAL_ADDRESS);
+  withScript(txb, deployment, "collateral", S.COLLATERAL_CBOR, S.COLLATERAL_HASH)
+    .txInInlineDatumPresent()
+    .txInRedeemerValue(R_ReclaimDeposit, "JSON")
+    .txOut(S.POOL_ADDRESS, poolValueMoved(pool, 0n))
+    .txOutInlineDatumValue(poolDatum(cont), "JSON")
     .txOut(unlockTo, output.amount)
     .txOutInlineDatumValue(outputReference(input.txHash, input.outputIndex), "JSON");
   return payWith(txb, payer);

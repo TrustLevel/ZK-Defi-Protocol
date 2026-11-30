@@ -20,9 +20,10 @@
  *                    DepositCollateral 1 [Int, Int (asset index), Proof] ·
  *                    BorrowAnonymous 2 [Proof, Int, ByteArray, MpfProof] ·
  *                    RepayAnonymous 3 [Proof, Int, Int, Proof, MpfProof] ·
- *                    WithdrawLiquidity 4 [Proof, Int, ByteArray, MpfProof]
+ *                    WithdrawLiquidity 4 [Proof, Int, ByteArray, MpfProof] ·
+ *                    ReclaimCollateral 5 [Proof, Int, MpfProof]
  *   MpfProof       = [ProofStep] (Aiken merkle_patricia_forestry; see mpf.mjs)
- *   CollateralRedeemerV5 : UnlockDeposit 0 [Proof, OutputReference]
+ *   CollateralRedeemerV5 : UnlockDeposit 0 [Proof, OutputReference] · ReclaimDeposit 1 []
  *   Proof          = Constr 0 [piA, piB, piC]   (compressed points)
  *   OutputReference= Constr 0 [txHash, index]
  */
@@ -110,6 +111,12 @@ export function R_Repay(proof, loanNullifier, repayNullifier, appendProof, loans
 export function R_WithdrawLiquidity(proof, withdrawNullifier, recipientPkh, withdrawnProof) {
   return conStr(4, [proofData(proof), int(withdrawNullifier), byteString(recipientPkh), withdrawnProof]);
 }
+// Reclaim: the reclaim proof binds the one collateral input's commitment to N;
+// loansProof proves N absent (mpf.buildSets(...).reclaim).
+export function R_Reclaim(proof, loanNullifier, loansProof) {
+  return conStr(5, [proofData(proof), int(loanNullifier), loansProof]);
+}
+export const R_ReclaimDeposit = conStr(1, []);
 export function R_Unlock(proof, poolRefTx, poolRefIdx) {
   return conStr(0, [proofData(proof), outputReference(poolRefTx, poolRefIdx)]);
 }
@@ -174,6 +181,9 @@ export function decodePoolRedeemer(cbor) {
       type: "WithdrawLiquidity", proof: asProof(f[0]), withdrawNullifier: asInt(f[1]), recipient: f[2].bytes,
       withdrawnProof: plain(f[3]),
     };
+    case 5: return {
+      type: "ReclaimCollateral", proof: asProof(f[0]), loanNullifier: asInt(f[1]), loansProof: plain(f[2]),
+    };
     default: throw new Error(`unknown pool redeemer constructor ${constrOf(d)}`);
   }
 }
@@ -181,6 +191,11 @@ export function decodePoolRedeemer(cbor) {
 export function addressFromData(addressData, networkId = 0) {
   const plain = JSON.parse(JSON.stringify(addressData, (_k, v) => (typeof v === "bigint" ? Number(v) : v)));
   return serializeAddressObj(plain, networkId);
+}
+export function decodeCollateralRedeemer(cbor) {
+  const d = deserializeDatum(cbor);
+  if (constrOf(d) === 1 && d.fields.length === 0) return { type: "ReclaimDeposit" };
+  return { type: "UnlockDeposit", ...decodeUnlockRedeemer(cbor) };
 }
 export function decodeUnlockRedeemer(cbor) {
   const d = deserializeDatum(cbor);

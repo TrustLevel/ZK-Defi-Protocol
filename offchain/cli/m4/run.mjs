@@ -56,10 +56,12 @@ const NOTES = path.join(HERE, "notes");
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const DEPLOYMENT_PATH = process.env.DEPLOYMENT
   || path.join(ROOT, "packages/protocol/deployments/preprod-m3-ada.json");
+// `deploy` uses the current blueprint; an existing deployment names its own.
 const BLUEPRINT = read(path.join(ROOT, "contracts/plutus.json"));
 // The deployment exists once `deploy` has run; every other step needs it.
 const DEPLOYMENT = fs.existsSync(DEPLOYMENT_PATH) ? read(DEPLOYMENT_PATH) : null;
-const S = DEPLOYMENT && deriveScripts(BLUEPRINT, DEPLOYMENT.seed, DEPLOYMENT.vkeys);
+const S = DEPLOYMENT && deriveScripts(
+  DEPLOYMENT.blueprint ? read(path.join(ROOT, DEPLOYMENT.blueprint)) : BLUEPRINT, DEPLOYMENT.seed, DEPLOYMENT.vkeys);
 
 // ── env, chain, wallet ───────────────────────────────────────────────────────
 const env = {};

@@ -57,6 +57,7 @@ export async function fetchLeaves(bf, S) {
     }
     if (r?.type === "AddLiquidity") lenders.push(r.commitment);
     if (r?.type === "BorrowAnonymous") events.push({ type: "borrow", nullifier: r.loanNullifier });
+    if (r?.type === "ReclaimCollateral") events.push({ type: "reclaim", nullifier: r.loanNullifier });
     if (r?.type === "WithdrawLiquidity") events.push({ type: "withdraw", nullifier: r.withdrawNullifier });
   }
   return { commitments, repaid, lenders, events };
@@ -79,7 +80,8 @@ export function checkLeaves(datum, { commitments, repaid, lenders }) {
 //  - the init transaction put the NFT into an output at the pool address with the
 //    canonical empty datum (no shares, loans or roots set by the deployer);
 //  - the parked verification keys are the ones in circuits/keys (expectedVkeys:
-//    { borrow, settlement, append, repay, lender } as datum CBOR hex);
+//    { borrow, settlement, append, repay, lender, reclaim } as datum CBOR hex; the
+//    reclaim key only for a deployment that has one);
 //  - the live datum's totals match the sets: total_borrowed is one denomination
 //    per open loan, total_shares the notes added minus the notes withdrawn.
 // `sets` is mpf.buildSets(leaves.events). Throws on the first mismatch.
@@ -120,6 +122,8 @@ export async function verifyPool(bf, S, deployment, { pool, leaves, sets, expect
     append: [deployment.vkeys.txHash, deployment.vkeys.appendIdx],
     repay: [deployment.vkeys.txHash, deployment.vkeys.repayIdx],
     lender: [deployment.vkeys.lender.txHash, deployment.vkeys.lender.index],
+    ...(deployment.vkeys.reclaim
+      ? { reclaim: [deployment.vkeys.reclaim.txHash, deployment.vkeys.reclaim.index] } : {}),
   };
   for (const [name, [txHash, index]] of Object.entries(refs)) {
     const o = (await bf(`/txs/${txHash}/utxos`)).outputs.find((x) => x.output_index === index);

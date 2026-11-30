@@ -1,5 +1,6 @@
 {
   "network": "preprod",
+  "blueprint": "contracts/blueprints/m3-poa-v6.json",
   "description": "Pool lending ada, collateral ada:20,537a02f3e1f878c9e814bf6dc8ebbd584c04b5d49c310331879020b5544f4b:500. Created by offchain/cli/m4/run.mjs deploy on 2026-11-25.",
   "seed": {
     "txHash": "bc9b9aacd9db10ba2afccb2e76036a033b8d57e793d24612a39a9aac4336e768",

@@ -9,7 +9,9 @@ import { readFileSync } from "node:fs";
 import { deriveScripts } from "../src/scripts.mjs";
 
 const json = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
-const blueprint = json("../../../contracts/plutus.json");
+// The lender-side M4 pool predates the reclaim key; its NFT policy depends on
+// the seed only, so the M3 blueprint derives it.
+const blueprint = json("../../../contracts/blueprints/m3-poa-v6.json");
 const m4 = json("../deployments/preprod-m4-lend.json");
 
 test("deriveScripts reproduces the pool NFT policy of the lender-side M4 deployment", () => {

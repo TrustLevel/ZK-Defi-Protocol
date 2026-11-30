@@ -31,7 +31,8 @@ const key = process.env.PREPROD_BLOCKFROST_API_KEY;
 if (!key) throw new Error("PREPROD_BLOCKFROST_API_KEY is required");
 
 const deployment = read(process.env.DEPLOYMENT_FILE || "packages/protocol/deployments/preprod-m3-ada.json");
-const S = deriveScripts(read("contracts/plutus.json"), deployment.seed, deployment.vkeys);
+// A deployment names the blueprint it was created from (default: the current one).
+const S = deriveScripts(read(deployment.blueprint || "contracts/plutus.json"), deployment.seed, deployment.vkeys);
 const provider = new BlockfrostProvider(key);
 const bf = async (p) => {
   const r = await fetch("https://cardano-preprod.blockfrost.io/api/v0" + p, { headers: { project_id: key } });

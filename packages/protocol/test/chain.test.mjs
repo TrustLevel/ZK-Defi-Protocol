@@ -14,7 +14,7 @@ const json = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "ut
 
 test("leaves and nullifier sets rebuilt from the M3 ADA pool history match its datum", { skip: !key && "PREPROD_BLOCKFROST_API_KEY not set" }, async () => {
   const m4 = json("../deployments/preprod-m3-ada.json");
-  const S = deriveScripts(json("../../../contracts/plutus.json"), m4.seed, m4.vkeys);
+  const S = deriveScripts(json("../../../" + m4.blueprint), m4.seed, m4.vkeys);
   const bf = async (path) => {
     const r = await fetch("https://cardano-preprod.blockfrost.io/api/v0" + path, { headers: { project_id: key } });
     if (!r.ok) throw new Error(`${r.status} ${path}`);

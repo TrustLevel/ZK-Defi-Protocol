@@ -17,8 +17,8 @@ import {
 import { EMPTY_ROOT } from "../src/mpf.mjs";
 
 const json = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
-const blueprint = json("../../../contracts/plutus.json");
 const D = json("../deployments/preprod-m3-ada.json");
+const blueprint = json("../../../" + D.blueprint);
 const S = deriveScripts(blueprint, D.seed, D.vkeys);
 const RESERVE = 10_000_000n;
 const ADA = { policy_id: "", asset_name: "" };

@@ -4,7 +4,9 @@
 
 use aiken/collection/list
 use aiken/merkle_patricia_forestry as mpf
-use types_v5.{loan_open, loan_settled, note_withdrawn, nullifier_key}
+use types_v5.{
+  loan_open, loan_reclaimed, loan_settled, note_withdrawn, nullifier_key,
+}
 
 pub const empty_root: ByteArray = mpf.root(mpf.empty)
 
@@ -43,6 +45,7 @@ test offchain_roots_match_onchain() {
   and {
     one(n, loan_open) == #"8129bde90e5fab98a3420d7280cb757e21b6115446864fd04e431c71c9b25702",
     one(n, loan_settled) == #"e874017f593ffe0f9f6e4126ca97e3138001c2b513bfdc616fa7515b90bd9469",
+    one(n, loan_reclaimed) == #"8abed62a02c110c639faae8cffe686101158705935822962b78492e520e09a57",
     withdrawn_one(w) == #"e34fe6d6d3ac658c8089f965488d0cb95306bd7986a7ff509d718debb4da3a27",
     empty_root == #"0000000000000000000000000000000000000000000000000000000000000000",
   }
