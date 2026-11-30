@@ -36,6 +36,15 @@
 //// total_borrowed; repayment interest raises it for every share at once. Loans
 //// and lender withdrawals are paid only from free liquidity (pool balance -
 //// liquidity_reserve). Balances are in loan_asset.
+////
+//// Collateral that never backed a loan is reclaimed through the pool
+//// (ReclaimCollateral): the pool is spent together with exactly one collateral
+//// UTxO, a reclaim proof binds that UTxO's commitment to its loan nullifier N,
+//// and N is inserted into the loans set as reclaimed. The insert only works
+//// while N is absent, so it shows that no loan was ever taken, and it blocks
+//// every later borrow with that secret (its leaf stays in group_root). The
+//// collateral validator releases the deposit only while the pool is spent
+//// under this redeemer.
 
 use aiken/collection/list
 use aiken/crypto.{ScriptHash, VerificationKeyHash}
@@ -47,12 +56,13 @@ use cardano/script_context.{ScriptContext}
 use cardano/transaction.{InlineDatum, Output, OutputReference, Transaction}
 use types_v5.{
   AddLiquidity, Asset, BorrowAnonymous, CollateralAsset, DepositCollateral,
-  DepositDatumV5, PoolDatumV5, PoolRedeemerV5, RepayAnonymous, WithdrawLiquidity,
-  loan_open, loan_settled, note_withdrawn, nullifier_key, pool_nft_name,
+  DepositDatumV5, PoolDatumV5, PoolRedeemerV5, ReclaimCollateral, RepayAnonymous,
+  WithdrawLiquidity, loan_open, loan_reclaimed, loan_settled, note_withdrawn,
+  nullifier_key, pool_nft_name,
 }
 use zk.{
   get_vkey, verify_append_proof, verify_borrow_proof,
-  verify_lender_withdraw_proof, verify_repay_proof,
+  verify_lender_withdraw_proof, verify_reclaim_proof, verify_repay_proof,
 }
 
 validator lending_pool_v5(
@@ -62,6 +72,7 @@ validator lending_pool_v5(
   repay_vkey_ref: OutputReference,
   append_vkey_ref: OutputReference,
   lender_vkey_ref: OutputReference,
+  reclaim_vkey_ref: OutputReference,
 ) {
   spend(
     datum: Option<PoolDatumV5>,
@@ -317,6 +328,52 @@ validator lending_pool_v5(
           pool_static_preserved(pool_datum, out)?,
         }
       }
+
+      // ReclaimCollateral: collateral that never backed a loan leaves. The tx
+      // spends exactly one collateral UTxO; the reclaim proof binds its
+      // commitment to N (so nobody can retire someone else's N, e.g. one seen in
+      // a pending borrow). N enters the loans set as reclaimed: the insert proves
+      // N absent (no loan was ever taken) and blocks every later borrow and
+      // repay with it. The pool's value and every other field stay as they are;
+      // the collateral validator pays the deposit to its unlock_to.
+      ReclaimCollateral { proof, loan_nullifier, loans_proof } -> {
+        expect [collateral_in] =
+          list.filter(
+            tx.inputs,
+            fn(i) {
+              i.output.address.payment_credential == Script(collateral_hash)
+            },
+          )
+        expect InlineDatum(deposit_data) = collateral_in.output.datum
+        expect deposit: DepositDatumV5 = deposit_data
+        let reclaim_vkey = get_vkey(tx, reclaim_vkey_ref)
+        let proof_ok =
+          verify_reclaim_proof(
+            reclaim_vkey,
+            proof,
+            deposit.commitment,
+            loan_nullifier,
+            pool_datum.external_nullifier,
+          )
+        let loans =
+          mpf.insert(
+            mpf.from_root(pool_datum.loans),
+            nullifier_key(loan_nullifier),
+            loan_reclaimed,
+            loans_proof,
+          )
+        and {
+          proof_ok?,
+          (out.loans == mpf.root(loans))?,
+          moves_only_loan_asset(value_in, value_out, asset, 0)?,
+          (out.total_deposited == pool_datum.total_deposited)?,
+          (out.total_borrowed == pool_datum.total_borrowed)?,
+          group_frozen(pool_datum, out)?,
+          repaid_frozen(pool_datum, out)?,
+          lender_frozen(pool_datum, out)?,
+          pool_static_preserved(pool_datum, out)?,
+        }
+      }
     }
   }
 
@@ -405,7 +462,8 @@ fn repaid_frozen(old: PoolDatumV5, new: PoolDatumV5) -> Bool {
   }
 }
 
-/// The loans set moves only on Borrow (insert) and Repay (open -> settled).
+/// The loans set moves only on Borrow (insert), Repay (open -> settled) and
+/// ReclaimCollateral (insert as reclaimed).
 fn same_loans(old: PoolDatumV5, new: PoolDatumV5) -> Bool {
   new.loans == old.loans
 }

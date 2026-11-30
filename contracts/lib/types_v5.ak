@@ -48,6 +48,9 @@ pub const loan_open: ByteArray = #"01"
 
 pub const loan_settled: ByteArray = #"00"
 
+/// Value of a loan nullifier whose collateral was reclaimed without a loan.
+pub const loan_reclaimed: ByteArray = #"02"
+
 /// Value in the `withdrawn` set: the lender note has been paid out.
 pub const note_withdrawn: ByteArray = #"01"
 
@@ -169,6 +172,9 @@ pub type PoolDatumV5 {
 /// `repay_nullifier` to one secret. `repay_nullifier` = R = Poseidon255(secret, repay_external_nullifier);
 /// `append_proof` attests R is appended at `next_index`, taking repaid_root ->
 /// out.repaid_root (permissionless — no admin signature on repay).
+/// `ReclaimCollateral`: `proof` is a reclaim proof binding the commitment of the
+/// one collateral input to its `loan_nullifier`; N is inserted into the loans set
+/// as reclaimed, which only works while N is absent (no loan was ever taken).
 pub type PoolRedeemerV5 {
   AddLiquidity { commitment: Int, append_proof: Proof }
   DepositCollateral { commitment: Int, asset_index: Int, append_proof: Proof }
@@ -191,11 +197,19 @@ pub type PoolRedeemerV5 {
     recipient: VerificationKeyHash,
     withdrawn_proof: mpf.Proof,
   }
+  ReclaimCollateral {
+    proof: Proof,
+    loan_nullifier: Int,
+    loans_proof: mpf.Proof,
+  }
 }
 
 /// Collateral redeemer. Unlock spends the deposit with a settlement proof
 /// (commitment-bound + Merkle membership of the private R in the pool's
 /// `repaid_root`, read via pool_ref). Carries NO borrow-shared value.
+/// Reclaim spends a deposit that never backed a loan, together with the pool
+/// under `ReclaimCollateral`, which verifies the proof and records N.
 pub type CollateralRedeemerV5 {
   UnlockDeposit { proof: Proof, pool_ref: OutputReference }
+  ReclaimDeposit
 }

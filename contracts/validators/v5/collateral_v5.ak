@@ -25,15 +25,25 @@
 //// pool reference input is trusted only if it carries the one-shot pool NFT — a
 //// UTxO someone merely paid to the pool address cannot supply a fake repaid_root.
 //// The settlement vkey is fixed by parameter, never read from a datum.
+////
+//// A deposit that never backed a loan leaves via ReclaimDeposit, only while the
+//// pool UTxO (with the NFT) is spent in the same tx under ReclaimCollateral.
+//// That pool spend verifies the reclaim proof against this deposit's
+//// commitment (the only collateral input) and records its loan nullifier, so no
+//// loan can be taken against it afterwards. The payout rule is the unlock's.
 
 use aiken/collection/list
+use aiken/collection/pairs
+use ak_381/groth16.{Proof}
 use cardano/address.{Address}
 use cardano/assets.{PolicyId, Value, quantity_of}
 use cardano/script_context.{ScriptContext}
-use cardano/transaction.{InlineDatum, Input, OutputReference, Transaction}
+use cardano/transaction.{
+  InlineDatum, Input, OutputReference, Spend, Transaction,
+}
 use types_v5.{
-  CollateralRedeemerV5, DepositDatumV5, PoolDatumV5, UnlockDeposit,
-  pool_nft_name,
+  CollateralRedeemerV5, DepositDatumV5, PoolDatumV5, PoolRedeemerV5,
+  ReclaimCollateral, ReclaimDeposit, UnlockDeposit, pool_nft_name,
 }
 use zk.{get_vkey, verify_settlement_proof}
 
@@ -48,40 +58,88 @@ validator collateral_v5(
     tx: Transaction,
   ) {
     expect Some(collateral_datum) = datum
-    let UnlockDeposit { proof, pool_ref } = redeemer
     expect Some(own_input) =
       list.find(tx.inputs, fn(i) { i.output_reference == output_ref })
-
-    // Locate the trusted pool datum: the reference input must carry the pool NFT.
-    expect Some(pool_in) = find_reference_input(tx, pool_ref)
-    expect
-      quantity_of(pool_in.output.value, pool_nft_policy, pool_nft_name) == 1
-    expect InlineDatum(pd_data) = pool_in.output.datum
-    expect pool_datum: PoolDatumV5 = pd_data
-
-    // Settlement proof: binds to this exact deposit (commitment) AND proves, in
-    // zero knowledge, membership of the private repayment nullifier in repaid_root.
-    // This is the entire unlock gate — no borrow-shared value is revealed.
-    let vkey = get_vkey(tx, settlement_vkey_ref)
-    and {
-      verify_settlement_proof(
-        vkey,
-        proof,
-        collateral_datum.commitment,
-        pool_datum.repaid_root,
-        pool_datum.repay_external_nullifier,
-      )?,
-      pays_recipient(
-        tx,
-        collateral_datum.unlock_to,
-        own_input.output.value,
-        output_ref,
-      )?,
+    when redeemer is {
+      UnlockDeposit { proof, pool_ref } ->
+        unlock(
+          tx,
+          collateral_datum,
+          own_input,
+          output_ref,
+          proof,
+          pool_ref,
+          pool_nft_policy,
+          settlement_vkey_ref,
+        )
+      ReclaimDeposit -> {
+        // The pool (the input with the NFT) is spent under ReclaimCollateral.
+        expect Some(pool_in) =
+          list.find(
+            tx.inputs,
+            fn(i) {
+              quantity_of(i.output.value, pool_nft_policy, pool_nft_name) == 1
+            },
+          )
+        expect Some(pool_redeemer_data) =
+          pairs.get_first(tx.redeemers, Spend(pool_in.output_reference))
+        expect pool_redeemer: PoolRedeemerV5 = pool_redeemer_data
+        and {
+          when pool_redeemer is {
+            ReclaimCollateral { .. } -> True
+            _ -> False
+          }?,
+          pays_recipient(
+            tx,
+            collateral_datum.unlock_to,
+            own_input.output.value,
+            output_ref,
+          )?,
+        }
+      }
     }
   }
 
   else(_ctx: ScriptContext) {
     fail @"Unsupported validator purpose"
+  }
+}
+
+/// Unlock: a settlement proof against the NFT-bearing pool, full payout.
+fn unlock(
+  tx: Transaction,
+  collateral_datum: DepositDatumV5,
+  own_input: Input,
+  output_ref: OutputReference,
+  proof: Proof,
+  pool_ref: OutputReference,
+  pool_nft_policy: PolicyId,
+  settlement_vkey_ref: OutputReference,
+) -> Bool {
+  // Locate the trusted pool datum: the reference input must carry the pool NFT.
+  expect Some(pool_in) = find_reference_input(tx, pool_ref)
+  expect quantity_of(pool_in.output.value, pool_nft_policy, pool_nft_name) == 1
+  expect InlineDatum(pd_data) = pool_in.output.datum
+  expect pool_datum: PoolDatumV5 = pd_data
+
+  // Settlement proof: binds to this exact deposit (commitment) AND proves, in
+  // zero knowledge, membership of the private repayment nullifier in repaid_root.
+  // This is the entire unlock gate — no borrow-shared value is revealed.
+  let vkey = get_vkey(tx, settlement_vkey_ref)
+  and {
+    verify_settlement_proof(
+      vkey,
+      proof,
+      collateral_datum.commitment,
+      pool_datum.repaid_root,
+      pool_datum.repay_external_nullifier,
+    )?,
+    pays_recipient(
+      tx,
+      collateral_datum.unlock_to,
+      own_input.output.value,
+      output_ref,
+    )?,
   }
 }
 

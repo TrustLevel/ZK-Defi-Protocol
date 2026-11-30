@@ -65,6 +65,9 @@ const avk_oref: OutputReference =
 const lwvk_oref: OutputReference =
   OutputReference { transaction_id: #"b6", output_index: 0 }
 
+const rclvk_oref: OutputReference =
+  OutputReference { transaction_id: #"b7", output_index: 0 }
+
 const coll_oref: OutputReference =
   OutputReference { transaction_id: #"b3", output_index: 0 }
 
@@ -189,6 +192,7 @@ test borrow_membership_succeeds() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -228,6 +232,7 @@ test borrow_reused_nullifier_fails() fail {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -262,6 +267,7 @@ test borrow_after_repay_same_secret_fails() fail {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -293,6 +299,7 @@ test borrow_not_recorded_as_used_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -329,6 +336,7 @@ test repay_principal_plus_interest_succeeds() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     RepayAnonymous {
       proof: repay_proof(),
@@ -363,6 +371,7 @@ test repay_clearing_used_nullifier_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     RepayAnonymous {
       proof: repay_proof(),
@@ -396,6 +405,7 @@ test repay_below_interest_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     RepayAnonymous {
       proof: repay_proof(),
@@ -430,6 +440,7 @@ test repay_overpay_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     RepayAnonymous {
       proof: repay_proof(),
@@ -465,6 +476,7 @@ test repay_bogus_append_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     RepayAnonymous {
       proof: repay_proof(),
@@ -600,7 +612,7 @@ test unlock_redeemer_carries_no_loan_nullifier() {
   // destructuring compiles only because the redeemer carries no borrow-time
   // loan_nullifier, the value that would link borrow<->unlock.
   let r = UnlockDeposit { proof: settlement_proof(), pool_ref: pool_oref }
-  let UnlockDeposit { proof: _, pool_ref } = r
+  expect UnlockDeposit { proof: _, pool_ref } = r
   pool_ref == pool_oref
 }
 
@@ -697,6 +709,7 @@ test spend_pool_without_nft_fails() fail {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -742,6 +755,7 @@ test continuing_output_without_nft_fails() fail {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -779,6 +793,7 @@ test continuing_output_other_address_fails() fail {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -823,6 +838,7 @@ test borrow_with_vkey_at_other_ref_fails() fail {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -860,6 +876,7 @@ test group_root_change_without_append_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     AddLiquidity { commitment, append_proof: group_append_proof() },
     pool_oref,
@@ -904,6 +921,7 @@ fn run_deposit(tx: Transaction) -> Bool {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(empty_group_pool()),
     DepositCollateral {
       commitment,
@@ -1074,6 +1092,7 @@ test borrow_payout_to_other_key_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -1106,6 +1125,7 @@ test borrow_underpays_recipient_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -1140,6 +1160,7 @@ test borrow_redeemer_recipient_swapped_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -1176,6 +1197,7 @@ test repay_with_foreign_repay_nullifier_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     RepayAnonymous {
       proof: repay_proof(),
@@ -1211,6 +1233,7 @@ test repay_with_copied_borrow_proof_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     RepayAnonymous {
       proof: proof(),
@@ -1245,6 +1268,7 @@ test repay_of_settled_loan_fails() fail {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     RepayAnonymous {
       proof: repay_proof(),
@@ -1277,6 +1301,7 @@ test borrow_rewriting_loans_set_fails() {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),
@@ -1313,6 +1338,7 @@ test pool_output_with_reference_script_fails() fail {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     BorrowAnonymous {
       proof: proof(),

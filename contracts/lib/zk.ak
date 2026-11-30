@@ -1,8 +1,8 @@
 //// ============================================
 //// ZK — on-chain Groth16 verification helpers
 //// ============================================
-//// Wraps the generic modulo-p/ak-381 Groth16 verifier for the five circuits
-//// (borrow, repay, settlement, append, lender withdraw). The public-signal order
+//// Wraps the generic modulo-p/ak-381 Groth16 verifier for the six circuits
+//// (borrow, repay, settlement, append, lender withdraw, reclaim). The public-signal order
 //// of each wrapper mirrors its circuit.
 
 use aiken/collection/list
@@ -114,6 +114,22 @@ pub fn verify_lender_withdraw_proof(
     proof,
     [lender_root, withdraw_nullifier, lender_external_nullifier, recipient],
   )
+}
+
+/// Verify a reclaim proof: the secret behind `commitment` also yields
+/// `loan_nullifier`. Public-signal order MUST match `circuits/reclaim_proof.circom`:
+///   [commitment, loan_nullifier, external_nullifier]
+/// commitment is bound to the spent deposit datum, external_nullifier to trusted
+/// pool state, loan_nullifier to the redeemer, which the pool inserts into its
+/// loans set (only possible while it is absent).
+pub fn verify_reclaim_proof(
+  vkey: SnarkVerificationKey,
+  proof: Proof,
+  commitment: Int,
+  loan_nullifier: Int,
+  external_nullifier: Int,
+) -> Bool {
+  groth_verify(vkey, proof, [commitment, loan_nullifier, external_nullifier])
 }
 
 /// Resolve the verification key from the reference input at `vkey_ref`. The key

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/collateral-circuits.test.mjs tests/lender-withdraw.test.mjs tests/reclaim.test.mjs",
-    "gen-fixtures": "node tests/gen-semaphore-fixture.cjs && node tests/gen-lender-fixture.cjs"
+    "gen-fixtures": "node tests/gen-semaphore-fixture.cjs && node tests/gen-lender-fixture.cjs && node tests/gen-reclaim-fixture.mjs"
   },
   "dependencies": {
     "ffjavascript": "^0.3.0",

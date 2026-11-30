@@ -59,6 +59,9 @@ const avk_oref: OutputReference =
 const lwvk_oref: OutputReference =
   OutputReference { transaction_id: #"b6", output_index: 0 }
 
+const rclvk_oref: OutputReference =
+  OutputReference { transaction_id: #"b7", output_index: 0 }
+
 const reserve: Int = 2_000_000
 
 const start_price: Int = 10_000_000
@@ -150,6 +153,7 @@ fn run(pd: PoolDatumV5, r: PoolRedeemerV5, tx: Transaction) -> Bool {
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     r,
     pool_oref,

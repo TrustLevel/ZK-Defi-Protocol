@@ -95,6 +95,9 @@ const rvk_oref: OutputReference =
 const lwvk_oref: OutputReference =
   OutputReference { transaction_id: #"b6", output_index: 0 }
 
+const rclvk_oref: OutputReference =
+  OutputReference { transaction_id: #"b7", output_index: 0 }
+
 // ---- helpers ----------------------------------------------------------------
 
 fn loan_tokens(n: Int) -> Value {
@@ -192,6 +195,7 @@ fn run_pool(pd: PoolDatumV5, redeemer: PoolRedeemerV5, tx: Transaction) -> Bool 
     rvk_oref,
     avk_oref,
     lwvk_oref,
+    rclvk_oref,
     Some(pd),
     redeemer,
     pool_oref,
