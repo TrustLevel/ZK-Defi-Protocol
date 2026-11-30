@@ -1,17 +1,20 @@
-// Golden tests against the M3 asset-pool cycles on Preprod (fixtures fetched by
-// scripts/fetch-cycle.mjs): every transaction was accepted, the protocol module
+// Golden tests against the Preprod cycles (fixtures fetched by
+// scripts/fetch-cycle.mjs): the M3 asset pools and the M4 ADA pool with the
+// reclaim path. Every transaction was accepted, the protocol module
 // re-encodes every pool datum, deposit datum and redeemer to its on-chain hash,
 // the scripts derive to the deployed addresses, each pool spend moved only the
 // loan asset, by exactly the action's amount, the nullifier sets rebuilt from the
-// history match every pool datum, and the pool datum kept its size.
+// history match every pool datum, the pool datum kept its size, and every unlock
+// and reclaim paid the whole deposit to its unlock_to.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { resolveDataHash } from "@meshsdk/core";
+import { resolveDataHash, serializeData } from "@meshsdk/core";
 import {
   decodePoolDatum, decodePoolRedeemer, decodeDepositDatum, decodeUnlockRedeemer,
   poolDatum, depositDatum, outputReference, loanTag, addressFromData,
   R_AddLiquidity, R_DepositCollateral, R_Borrow, R_Repay, R_Unlock, R_WithdrawLiquidity,
+  R_Reclaim, R_ReclaimDeposit,
 } from "../src/plutus.mjs";
 import { deriveScripts } from "../src/scripts.mjs";
 import { quantityOf, unitOf, repayAmount, sharePriceUp, sharePriceDown } from "../src/tx.mjs";
@@ -23,6 +26,7 @@ const hashOf = (data) => resolveDataHash(data, "JSON");
 const CYCLES = [
   { name: "ADA pool", fixture: "./fixtures/m3-ada-cycle.json", deployment: "../deployments/preprod-m3-ada.json" },
   { name: "USD pool", fixture: "./fixtures/m3-usd-cycle.json", deployment: "../deployments/preprod-m3-usd.json" },
+  { name: "M4 ADA pool", fixture: "./fixtures/m4-ada-cycle.json", deployment: "../deployments/preprod-m4-ada.json" },
 ].filter((c) => existsSync(new URL(c.fixture, import.meta.url)));
 
 function redeemerOf(R) {
@@ -32,6 +36,7 @@ function redeemerOf(R) {
     case "BorrowAnonymous": return R_Borrow(R.proof, R.loanNullifier, R.recipient, R.loansProof);
     case "RepayAnonymous": return R_Repay(R.proof, R.loanNullifier, R.repayNullifier, R.appendProof, R.loansProof);
     case "WithdrawLiquidity": return R_WithdrawLiquidity(R.proof, R.withdrawNullifier, R.recipient, R.withdrawnProof);
+    case "ReclaimCollateral": return R_Reclaim(R.proof, R.loanNullifier, R.loansProof);
     default: throw new Error(R.type);
   }
 }
@@ -39,13 +44,14 @@ function redeemerOf(R) {
 for (const { name, fixture, deployment } of CYCLES) {
   const cycle = read(fixture);
   const D = read(deployment);
-  // Each deployment names the blueprint it was created from.
-  const S = deriveScripts(read("../../../" + D.blueprint), D.seed, D.vkeys);
+  // Each deployment names the blueprint it was created from (default: the current one).
+  const S = deriveScripts(read("../../../" + (D.blueprint || "contracts/plutus.json")), D.seed, D.vkeys);
   const txs = cycle.txs.map((label) => ({ label, ...cycle[label] }));
   const poolIn = (tx) => tx.inputs.find((i) => !i.reference && i.address === S.POOL_ADDRESS);
   const poolOut = (tx) => tx.outputs.find((o) => o.address === S.POOL_ADDRESS);
   const poolSpends = txs.filter(poolIn);
   const unlocks = txs.filter((tx) => tx.label.startsWith("unlock"));
+  const reclaims = txs.filter((tx) => tx.label.startsWith("reclaim"));
 
   test(`${name}: every transaction of the cycle was accepted`, () => {
     for (const tx of txs) assert.equal(tx.validContract, true, tx.label);
@@ -87,6 +93,7 @@ for (const { name, fixture, deployment } of CYCLES) {
         RepayAnonymous: repayAmount(before),
         AddLiquidity: sharePriceUp(before, bal),
         WithdrawLiquidity: -sharePriceDown(before, bal),
+        ReclaimCollateral: 0n,
       }[R.type];
       assert.equal(delta, expected, tx.label);
       const others = (v) => v.filter((a) => a.unit !== unitOf(L)).map((a) => `${a.unit}:${a.quantity}`).sort();
@@ -101,6 +108,7 @@ for (const { name, fixture, deployment } of CYCLES) {
       if (R.type === "BorrowAnonymous") events.push({ type: "borrow", nullifier: R.loanNullifier });
       if (R.type === "RepayAnonymous") events.push({ type: "repay", nullifier: R.loanNullifier });
       if (R.type === "WithdrawLiquidity") events.push({ type: "withdraw", nullifier: R.withdrawNullifier });
+      if (R.type === "ReclaimCollateral") events.push({ type: "reclaim", nullifier: R.loanNullifier });
       const d = decodePoolDatum(poolOut(tx).cbor);
       const sets = await buildSets(events);
       assert.equal(d.loans, sets.loansRoot, tx.label);
@@ -116,7 +124,7 @@ for (const { name, fixture, deployment } of CYCLES) {
 
   test(`${name}: pool and collateral scripts are spent by reference`, () => {
     assert.ok(unlocks.length > 0, "the cycle has unlocks");
-    for (const tx of [...poolSpends, ...unlocks]) {
+    for (const tx of [...poolSpends, ...unlocks, ...reclaims]) {
       assert.ok(tx.inputs.some((i) => i.reference && i.txHash === D.refScripts.pool.txHash), tx.label);
     }
   });
@@ -144,6 +152,33 @@ for (const { name, fixture, deployment } of CYCLES) {
       for (const a of spent.amount) assert.ok(BigInt(payout.amount.find((b) => b.unit === a.unit)?.quantity ?? 0) >= BigInt(a.quantity), `${un.label} ${a.unit}`);
     }
   });
+
+  if (reclaims.length) {
+    test(`${name}: every reclaim spends one deposit with the pool and returns all of it, tagged`, () => {
+      for (const tx of reclaims) {
+        const spent = tx.inputs.filter((i) => !i.reference && i.address === S.COLLATERAL_ADDRESS);
+        assert.equal(spent.length, 1, tx.label);
+        assert.ok(poolIn(tx), `${tx.label}: the pool is spent`);
+        const coll = tx.redeemers.find((r) => !decodeSafe(r.cbor));
+        assert.equal(coll.cbor, serializeData(R_ReclaimDeposit, "JSON"), tx.label);
+        const R = decodePoolRedeemer(tx.redeemers.find((x) => decodeSafe(x.cbor)).cbor);
+        assert.equal(R.type, "ReclaimCollateral", tx.label);
+        const payout = tx.outputs.find((o) => o.datumHash === hashOf(outputReference(spent[0].txHash, spent[0].outputIndex)));
+        assert.ok(payout, `${tx.label}: tagged payout`);
+        assert.equal(payout.address, addressFromData(decodeDepositDatum(depositDatumOf(spent[0])).unlockTo), tx.label);
+        for (const a of spent[0].amount) {
+          assert.ok(BigInt(payout.amount.find((b) => b.unit === a.unit)?.quantity ?? 0) >= BigInt(a.quantity), `${tx.label} ${a.unit}`);
+        }
+      }
+    });
+  }
+
+  // The deposit datum of a spent collateral UTxO: the collateral output of the deposit tx.
+  function depositDatumOf(input) {
+    const dep = txs.find((t) => t.hash === input.txHash);
+    if (!dep) throw new Error(`deposit ${input.txHash} is not in the fixture`);
+    return dep.outputs[input.outputIndex].cbor;
+  }
 
   test(`${name}: loan and share payouts carry the loan asset and their nullifier tag`, () => {
     for (const tx of poolSpends) {

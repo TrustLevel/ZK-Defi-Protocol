@@ -1,0 +1,51 @@
+{
+  "network": "preprod",
+  "description": "Pool lending ada, collateral ada:20. Created by offchain/cli/m4/run.mjs deploy on 2026-11-30.",
+  "seed": {
+    "txHash": "2c316ec6e29714adf49c96db76692830e54dd9d8ec5afc23dc26af64e56b9fe3",
+    "outputIndex": 0
+  },
+  "vkeys": {
+    "txHash": "c4e8e1b7acf51d67bb2ebeb0561ee8b86a71778a4b1e9842ef51a1a9afd90b7d",
+    "borrowIdx": 0,
+    "settlementIdx": 1,
+    "appendIdx": 2,
+    "repayIdx": 3,
+    "lender": {
+      "txHash": "c4e8e1b7acf51d67bb2ebeb0561ee8b86a71778a4b1e9842ef51a1a9afd90b7d",
+      "index": 4
+    },
+    "reclaim": {
+      "txHash": "b57bbd373c4b3b0671fbf3b7edf4d79dadefe12b80143dc4ed49a50d6be2e3e1",
+      "index": 0
+    }
+  },
+  "vkeyParkAddress": "addr_test1wzl94ddu5xplr7p8f55ldtxjvw6cqqsh57jkj4vndwthtkgdw2fq8",
+  "initTx": "cf1b4d53c5d865197a15f85b2972cf8e7daa1c618c1685890b0b3ac0408d0510",
+  "refScripts": {
+    "pool": {
+      "txHash": "537f4394579d78ba4569a2dba6f3d21348c6e9e8a9f528fe899a7fc21e9b3b3a",
+      "index": 0
+    },
+    "collateral": {
+      "txHash": "537f4394579d78ba4569a2dba6f3d21348c6e9e8a9f528fe899a7fc21e9b3b3a",
+      "index": 1
+    }
+  },
+  "loanAsset": {
+    "policy_id": "",
+    "asset_name": ""
+  },
+  "collateralAssets": [
+    {
+      "policy_id": "",
+      "asset_name": "",
+      "denomination": "20000000"
+    }
+  ],
+  "policyId": "5b666b3740eb84d1770972d0f8154b081a54dac535015e6646de6538",
+  "poolHash": "9624718487b32c7b8238aa7044fcbe6e61a6e453dffdfc80b2622ef7",
+  "poolAddress": "addr_test1wztzguvys7ejc7uz8z48q38uhehxrfhy200lmlyqkf3zaaceudfdk",
+  "collateralHash": "7dc238c3eeea5d0cd01b662ad0b6b12cf36db8902d849a0a7a1248c7",
+  "collateralAddress": "addr_test1wp7uywxram496rxsrdnz459kkyk0xmdcjqkcfxs20gfy33cfs2urw"
+}

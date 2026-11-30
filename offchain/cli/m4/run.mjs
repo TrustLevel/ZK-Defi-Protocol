@@ -7,14 +7,18 @@
  *   node run.mjs borrow    --note <name> --to <addr>   signer: relayer; loan to <addr>
  *   node run.mjs repay     --note <name>               signer: account B
  *   node run.mjs unlock    --note <name>               signer: relayer
+ *   node run.mjs reclaim   --note <name>               signer: any (account A); collateral that never
+ *                                                       backed a loan back to its unlock_to
  *   node run.mjs lend      --note <name>               signer: lender (account A); buys one share
  *   node run.mjs withdraw  --note <name> --to <addr>   signer: relayer; one share to <addr>
  *   node run.mjs status   [--note <name>]
  *   node run.mjs deploy    [--loan ada|<unit>] [--collateral ada:20,<unit>:500]
  *                          [--loan-denomination <n>] [--reserve <n>]
  *                          [--vkeys-from <deployment.json> | --vkeys-tx <park tx hash>]
- *                                                       signer: deployer; parks the five keys, new pool,
- *                                                       its scripts published as reference scripts
+ *                                                       signer: deployer; parks the six keys (with
+ *                                                       --vkeys-from/--vkeys-tx of a deployment without
+ *                                                       the reclaim key: only that one), new pool, its
+ *                                                       scripts published as reference scripts
  *   node run.mjs mint-token --name <ascii> --amount <n> signer: deployer; a test token (one-signature policy)
  *   node run.mjs send      --to <addr> --unit <lovelace|unit> --amount <n>   test funding
  *   node run.mjs address                              the signer's address
@@ -36,7 +40,7 @@ import * as snarkjs from "snarkjs";
 import * as ff from "ffjavascript";
 import {
   computeCommitment, computeNullifier, computeRepayNullifier, compressProof,
-  borrowInput, repayInput, settlementInput, appendInput, lenderWithdrawInput, merkleRoot,
+  borrowInput, repayInput, settlementInput, appendInput, lenderWithdrawInput, reclaimInput, merkleRoot,
   computeLenderCommitment, computeLenderNullifier, LOAN_DENOMINATION,
   EXTERNAL_NULLIFIER, REPAY_EXTERNAL_NULLIFIER, LENDER_EXTERNAL_NULLIFIER, POOL_NFT_NAME_HEX,
 } from "@zk-defi/protocol/crypto";
@@ -45,7 +49,7 @@ import { buildSets, EMPTY_ROOT } from "@zk-defi/protocol/mpf";
 import { deriveScripts } from "@zk-defi/protocol/scripts";
 import { fetchPool, fetchLeaves, verifyPool } from "@zk-defi/protocol/chain";
 import {
-  buildDeposit, buildBorrow, buildRepay, buildUnlock, buildAddLiquidity, buildWithdrawLiquidity, repayAmount,
+  buildDeposit, buildBorrow, buildRepay, buildUnlock, buildReclaim, buildAddLiquidity, buildWithdrawLiquidity, repayAmount,
   sharePriceUp, sharePriceDown, withdrawableShares, poolBalance, initialPoolValue, isAda, ADA,
   buildCollateralSplit, hasCollateral,
 } from "@zk-defi/protocol/tx";
@@ -101,7 +105,10 @@ async function localVkeyDatums() {
   const curve = await ff.getCurveFromName("bls12381");
   try {
     const cbor = (name) => serializeData(vkeyDatum(curve, read(path.join(ROOT, `circuits/keys/verification_key_${name}.json`))), "JSON");
-    return { borrow: cbor("semaphore"), settlement: cbor("settlement"), append: cbor("append"), repay: cbor("repay"), lender: cbor("lender_withdraw") };
+    return {
+      borrow: cbor("semaphore"), settlement: cbor("settlement"), append: cbor("append"), repay: cbor("repay"),
+      lender: cbor("lender_withdraw"), reclaim: cbor("reclaim"),
+    };
   } finally {
     await curve.terminate();
   }
@@ -139,6 +146,7 @@ const CIRCUIT = {
   repay: ["repay_proof", "repay_proof_final", "verification_key_repay"],
   settlement: ["settlement_proof", "settlement_proof_final", "verification_key_settlement"],
   lender: ["lender_withdraw", "lender_withdraw_final", "verification_key_lender_withdraw"],
+  reclaim: ["reclaim_proof", "reclaim_proof_final", "verification_key_reclaim"],
 };
 async function prove(kind, input) {
   const [c, zkey, vkey] = CIRCUIT[kind];
@@ -264,6 +272,26 @@ const step = {
     await submit(wallet, unsigned);
   },
 
+  // Collateral that never backed a loan: the pool records its loan nullifier as
+  // reclaimed (refused when it ever borrowed), the deposit goes to its unlock_to.
+  async reclaim({ note }) {
+    const n = loadNote(note);
+    const { wallet, payer } = await signer();
+    const { pool, sets } = await state();
+    const r = reclaimInput({ secret: n.secret });
+    if (r.commitment !== BigInt(n.commitment)) throw new Error("the note's secret does not open its commitment");
+    const loans = await sets.reclaim(r.nullifier); // refuses a nullifier that borrowed or was reclaimed
+    const deposit = (await provider.fetchAddressUTxOs(S.COLLATERAL_ADDRESS)).find(
+      (u) => u.input.txHash === n.deposit.txHash && u.input.outputIndex === n.deposit.outputIndex);
+    if (!deposit) throw new Error("deposit UTxO not found (already unlocked or reclaimed?)");
+    const proof = await prove("reclaim", r.input);
+    const unsigned = await buildReclaim(new MeshTxBuilder({ fetcher: provider, evaluator: provider }), {
+      S, deployment: DEPLOYMENT, pool, deposit, unlockTo: n.unlockTo, proof, nullifier: r.nullifier,
+      loansProof: loans.proof, newLoansRoot: loans.newRoot, payer,
+    });
+    await submit(wallet, unsigned);
+  },
+
   // Buy one pool share: the lender note's leaf goes into lender_root.
   async lend({ note }) {
     const { wallet, payer } = await signer();
@@ -320,19 +348,21 @@ const step = {
     }
     const N = computeNullifier(n.secret), R = computeRepayNullifier(n.secret);
     const deposited = leaves.commitments.includes(n.commitment);
-    const borrowed = sets.usedLoans.includes(N);
+    const reclaimed = sets.reclaimedLoans.includes(N);
+    const borrowed = !reclaimed && sets.usedLoans.includes(N);
     const repaid = leaves.repaid.includes(R);
     const unlocked = repaid && !(await provider.fetchAddressUTxOs(S.COLLATERAL_ADDRESS))
       .some((u) => u.input.txHash === n.deposit.txHash && u.input.outputIndex === n.deposit.outputIndex);
-    console.log(`note ${note}: ${unlocked ? "Unlocked" : repaid ? "Repaid" : borrowed ? "Borrowed" : deposited ? "Deposited" : "unknown"}`);
+    console.log(`note ${note}: ${reclaimed ? "Reclaimed" : unlocked ? "Unlocked" : repaid ? "Repaid" : borrowed ? "Borrowed" : deposited ? "Deposited" : "unknown"}`);
   },
 };
 
-// ── deploy: park the five verification keys, then a new pool ──────────────
+// ── deploy: park the six verification keys, then a new pool ───────────────
 // The keys go to the unspendable (always-false) address the earlier
-// deployments use. --vkeys-from reuses the keys of another deployment.
+// deployments use. --vkeys-from / --vkeys-tx reuse the keys of another
+// deployment; when those have no reclaim key, only it is parked.
 const PARK_ADDRESS = read(path.join(ROOT, "packages/protocol/deployments/preprod-m4.json")).vkeyParkAddress;
-const VKEY_FILES = ["semaphore", "settlement", "append", "repay", "lender_withdraw"]; // output order 0..4
+const VKEY_FILES = ["semaphore", "settlement", "append", "repay", "lender_withdraw", "reclaim"]; // output order 0..5
 
 // "ada" or a Mesh unit (policy id + asset name hex) -> { policy_id, asset_name }
 function parseAsset(spec) {
@@ -350,23 +380,29 @@ function parseCollateral(spec) {
   });
 }
 
-async function parkVkeys(wallet, payer) {
+async function parkVkeys(wallet, payer, files = VKEY_FILES) {
   const curve = await ff.getCurveFromName("bls12381");
   let txb = new MeshTxBuilder({ fetcher: provider, evaluator: provider }).setNetwork("preprod");
   try {
-    for (const name of VKEY_FILES) {
+    for (const name of files) {
       txb = txb.txOut(PARK_ADDRESS, [{ unit: "lovelace", quantity: "5000000" }])
         .txOutInlineDatumValue(vkeyDatum(curve, read(path.join(ROOT, `circuits/keys/verification_key_${name}.json`))), "JSON");
     }
   } finally {
     await curve.terminate();
   }
-  const parkTx = await submit(wallet, await txb.changeAddress(payer.address).selectUtxosFrom(payer.utxos).complete());
-  return parkedVkeys(parkTx);
+  return submit(wallet, await txb.changeAddress(payer.address).selectUtxosFrom(payer.utxos).complete());
 }
-// The vkey references of a park transaction (outputs in VKEY_FILES order).
-const parkedVkeys = (parkTx) =>
-  ({ txHash: parkTx, borrowIdx: 0, settlementIdx: 1, appendIdx: 2, repayIdx: 3, lender: { txHash: parkTx, index: 4 } });
+// The vkey references of a park transaction (outputs in VKEY_FILES order); a
+// park transaction from before the reclaim key has five outputs.
+async function parkedVkeys(parkTx) {
+  const outputs = (await bf(`/txs/${parkTx}/utxos`)).outputs.filter((o) => o.address === PARK_ADDRESS);
+  return {
+    txHash: parkTx, borrowIdx: 0, settlementIdx: 1, appendIdx: 2, repayIdx: 3,
+    lender: { txHash: parkTx, index: 4 },
+    ...(outputs.some((o) => o.output_index === 5) ? { reclaim: { txHash: parkTx, index: 5 } } : {}),
+  };
+}
 
 // Two pure-ADA UTxOs (>= 5 ADA): the seed of the one-shot NFT and the script
 // collateral. Creates them with a payment to oneself when the wallet lacks them.
@@ -400,9 +436,14 @@ step.deploy = async ({
   // the loan asset and never moves, so its reserve is 0.
   const reserveAmount = BigInt(reserve ?? (isAda(loanAsset) ? "10000000" : "0"));
   const { wallet, payer } = await signer();
-  const vkeys = vkeysFrom ? read(path.resolve(vkeysFrom)).vkeys
-    : vkeysTx ? parkedVkeys(vkeysTx)
-      : await parkVkeys(wallet, payer);
+  let vkeys = vkeysFrom ? read(path.resolve(vkeysFrom)).vkeys
+    : vkeysTx ? await parkedVkeys(vkeysTx)
+      : await parkedVkeys(await parkVkeys(wallet, payer));
+  if (!vkeys.reclaim) {
+    const reclaimTx = await parkVkeys(wallet, payer, ["reclaim"]);
+    vkeys = { ...vkeys, reclaim: { txHash: reclaimTx, index: 0 } };
+    console.log(`reclaim key parked: ${reclaimTx}`);
+  }
   console.log(`verification keys: ${vkeys.txHash}`);
 
   const { utxos, seedUtxo, collUtxo } = await seedAndCollateral(wallet, payer);
@@ -502,7 +543,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 const args = {};
 for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, "")] = rest[i + 1];
 if (!step[cmd]) {
-  console.error("usage: node run.mjs <deposit|borrow|repay|unlock|lend|withdraw|status|deploy|mint-token> [--note name] [--to addr] [--asset i] (see the header for deploy and mint-token)");
+  console.error("usage: node run.mjs <deposit|borrow|repay|unlock|reclaim|lend|withdraw|status|deploy|mint-token> [--note name] [--to addr] [--asset i] (see the header for deploy and mint-token)");
   process.exit(1);
 }
 if (!["deploy", "mint-token", "send", "address"].includes(cmd) && !DEPLOYMENT) throw new Error(`no deployment at ${DEPLOYMENT_PATH}; run deploy first`);
