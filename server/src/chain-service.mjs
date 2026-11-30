@@ -23,6 +23,7 @@ function activityOf(t, r) {
     case "RepayAnonymous": return { ...base, type: "repay", nullifier: r.loanNullifier, marker: r.repayNullifier };
     case "AddLiquidity": return { ...base, type: "liquidity", commitment: r.commitment };
     case "WithdrawLiquidity": return { ...base, type: "withdraw", nullifier: r.withdrawNullifier };
+    case "ReclaimCollateral": return { ...base, type: "reclaim", nullifier: r.loanNullifier };
     default: return null;
   }
 }
@@ -47,6 +48,7 @@ export function createChainService({ provider, bf, S, maxAgeMs = 10_000, feedSiz
       if (r?.type === "AddLiquidity") leaves.lenders.push(r.commitment);
       if (r?.type === "BorrowAnonymous") leaves.events.push({ type: "borrow", nullifier: r.loanNullifier });
       if (r?.type === "WithdrawLiquidity") leaves.events.push({ type: "withdraw", nullifier: r.withdrawNullifier });
+      if (r?.type === "ReclaimCollateral") leaves.events.push({ type: "reclaim", nullifier: r.loanNullifier });
       const a = activityOf(t, r);
       if (a) activity.push(a);
       seen.add(t.tx_hash);
@@ -54,9 +56,11 @@ export function createChainService({ provider, bf, S, maxAgeMs = 10_000, feedSiz
     // Unlocks spend a deposit and only read the pool, so they show up at the
     // collateral address, not in the pool NFT's history.
     // A transaction there is an unlock if it spends a deposit (deposits only add
-    // one). Kept apart from the pool's set, so the leaves never depend on it.
+    // one) and is not a pool transaction (a reclaim spends a deposit and the
+    // pool, and is already in the feed). Kept apart from the pool's set, so the
+    // leaves never depend on it.
     for (const t of await bf(`/addresses/${S.COLLATERAL_ADDRESS}/transactions?order=desc&count=50`)) {
-      if (seenAtCollateral.has(t.tx_hash)) continue;
+      if (seenAtCollateral.has(t.tx_hash) || seen.has(t.tx_hash)) continue;
       const { inputs } = await bf(`/txs/${t.tx_hash}/utxos`);
       if (inputs.some((i) => i.address === S.COLLATERAL_ADDRESS && !i.reference)) {
         activity.push({ txHash: t.tx_hash, time: t.block_time, type: "unlock" });
