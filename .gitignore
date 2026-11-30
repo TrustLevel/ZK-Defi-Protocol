@@ -162,6 +162,10 @@ circuits/node_modules/
 !circuits/lender_withdraw_js/
 !circuits/lender_withdraw_js/lender_withdraw.wasm
 !circuits/keys/lender_withdraw_final.zkey
+# reclaim circuit (collateral that never backed a loan, bound to its commitment and N)
+!circuits/reclaim_proof_js/
+!circuits/reclaim_proof_js/reclaim_proof.wasm
+!circuits/keys/reclaim_proof_final.zkey
 
 # Local dev instructions — kept locally, not published to the public repo
 /CLAUDE.md

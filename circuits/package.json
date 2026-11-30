@@ -4,7 +4,7 @@
   "description": "BLS12-381 Groth16 circuits for the ZK privacy lending protocol (Milestone 3)",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/collateral-circuits.test.mjs tests/lender-withdraw.test.mjs",
+    "test": "node --test tests/collateral-circuits.test.mjs tests/lender-withdraw.test.mjs tests/reclaim.test.mjs",
     "gen-fixtures": "node tests/gen-semaphore-fixture.cjs && node tests/gen-lender-fixture.cjs"
   },
   "dependencies": {

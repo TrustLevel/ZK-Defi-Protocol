@@ -178,6 +178,20 @@ export function settlementInput({
   };
 }
 
+// Reclaim (reclaim_proof): bound to the commitment, reveals its loan nullifier N.
+// The pool inserts N in the same tx, which only works if N never borrowed.
+export function reclaimInput({ secret, externalNullifier = EXTERNAL_NULLIFIER }) {
+  const commitment = computeCommitment(secret);
+  const nullifier = computeNullifier(secret, externalNullifier);
+  return {
+    commitment, nullifier,
+    input: {
+      commitment: str(commitment), loan_nullifier: str(nullifier),
+      external_nullifier: str(externalNullifier), secret: str(secret),
+    },
+  };
+}
+
 // Lender withdraw (lender_withdraw): note ∈ lender_root, withdraw nullifier W,
 // bound to the payout key.
 export function lenderWithdrawInput({
