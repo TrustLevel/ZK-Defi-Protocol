@@ -119,14 +119,3 @@ test("POST /api/loans-proof refuses what the pool would refuse, and malformed re
     assert.equal((await post(payload)).statusCode, code, JSON.stringify(payload));
   }
 });
-
-test("POST /api/evaluate answers 503 while the evaluator lags the chain, so the client asks again", async () => {
-  const lagging = { ...txService, evaluate: async () => { throw new Error('Tx evaluation failed: {"EvaluationFailure":{"ScriptFailures":{}}}'); } };
-  const app = await buildApp({ chain: okChain, txService: lagging, deployment });
-  const res = await app.inject({ method: "POST", url: "/api/evaluate", payload: { tx: "84a4" } });
-  assert.equal(res.statusCode, 503);
-  assert.equal(res.headers["retry-after"], "5");
-  const refusing = { ...txService, evaluate: async () => { throw new Error('{"ScriptFailures":{"spend:0":[]}}'); } };
-  const app2 = await buildApp({ chain: okChain, txService: refusing, deployment });
-  assert.notEqual((await app2.inject({ method: "POST", url: "/api/evaluate", payload: { tx: "84a4" } })).statusCode, 503);
-});

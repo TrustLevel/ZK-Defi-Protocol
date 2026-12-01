@@ -21,7 +21,6 @@ import Fastify from "fastify";
 import rateLimit from "@fastify/rate-limit";
 import { IndexLagError } from "./chain-service.mjs";
 import { EVENT } from "./analytics.mjs";
-import { classifyBuildError } from "./relayer.mjs";
 
 // BigInt-safe JSON: every integer of the protocol goes out as a decimal string.
 const toJson = (v) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x)));
@@ -88,16 +87,7 @@ export async function buildApp({ chain, txService, relayer, analytics, deploymen
   });
 
   const txBody = { body: { type: "object", required: ["tx"], properties: { tx: { type: "string", pattern: "^[0-9a-fA-F]+$", maxLength: 32768 } } } };
-  // Right after a confirmation the evaluator may not know the new UTxOs yet:
-  // answer 503 so the client asks again, as while the index lags.
-  app.post("/api/evaluate", { schema: txBody }, async (req, reply) => {
-    try {
-      return toJson({ redeemers: await txService.evaluate(req.body.tx) });
-    } catch (e) {
-      if (classifyBuildError(e).code !== "evaluator_lag") throw e;
-      return reply.code(503).header("retry-after", "5").send({ error: "evaluator_lag", message: "the evaluator has not caught up with the chain yet" });
-    }
-  });
+  app.post("/api/evaluate", { schema: txBody }, async (req) => toJson({ redeemers: await txService.evaluate(req.body.tx) }));
   app.post("/api/submit", { schema: txBody }, async (req) => ({ txHash: await txService.submit(req.body.tx) }));
 
   if (relayer) {

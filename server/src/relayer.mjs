@@ -29,22 +29,6 @@ export class RelayError extends Error {
     this.code = code;
   }
 }
-// A spent or unknown input: another transaction moved the pool first.
-export const SPENT_INPUT = /BadInputsUTxO|All inputs are spent|UnknownUtxo|ValueNotConservedUTxO/i;
-// Right after a pool transaction is confirmed, Blockfrost's evaluator can lack
-// the new UTxOs and fails with no failing script named. That is a wait, not a
-// refusal.
-const EVALUATOR_LAG = /ScriptFailures\W*:\W*\{\W*\}/;
-
-// What a failed build means for the caller: the pool moved (build again), the
-// evaluator lags the chain (try again shortly), or the transaction is refused.
-export function classifyBuildError(e) {
-  const text = String(e?.message ?? e);
-  if (SPENT_INPUT.test(text)) return new RelayError(409, "pool_moved", "the pool moved while building");
-  if (EVALUATOR_LAG.test(text)) return new RelayError(503, "evaluator_lag", "the evaluator has not caught up with the chain yet");
-  return new RelayError(422, "evaluation_failed", `the transaction does not validate: ${text.slice(0, 300)}`);
-}
-
 const bad = (msg) => new RelayError(400, "invalid_request", msg);
 const stale = (msg) => new RelayError(409, "stale", msg);
 
@@ -110,14 +94,13 @@ export function createRelayer({
   };
   // Another transaction may spend the pool between our read and our submit. The
   // proof stays valid as long as its root is unchanged, so build again on the
-  // new pool (the attempt re-reads it and re-checks the root). The same when the
-  // evaluator has not caught up with the chain yet.
+  // new pool (the attempt re-reads it and re-checks the root).
   const withRetry = async (attempt) => {
     for (let i = 1; ; i++) {
       try {
         return await attempt();
       } catch (e) {
-        if (!["pool_moved", "evaluator_lag"].includes(e?.code) || i >= attempts) throw e;
+        if (e?.code !== "pool_moved" || i >= attempts) throw e;
         await new Promise((r) => setTimeout(r, retryMs));
       }
     }
