@@ -65,9 +65,18 @@ transaction on cardanoscan; copy the hash.
 4. **Two lenses:** did "What the chain sees" match what cardanoscan showed? (Y/N + differences):
 5. Try one step from the "wrong" account (for example: repay from account A, or send the loan to
    A). Did the app warn you before you signed? (Y/N, you can cancel before signing):
-6. In your own words: what can an observer learn about you from this cycle, and what not?
+6. **Address separation:** the Borrow tab opens with "Keep your accounts apart". Did you read
+   it before your first step? Was it clear which account does what and how to fund them?
+   Did you follow it? (Y/N + what was unclear):
+7. **Timing:** before the borrow and the unlock, the card shows how many collateral locks or
+   repayments happened since yours. Did you see it? Would it change when you do the step in
+   real use? (Y/N + comment; for the test you may go on right away):
+8. In Part E you lock a second collateral with the same account A. Note there whether the app
+   warns that this links both positions (Y/N):
+9. In your own words: what can an observer learn about you from this cycle, and what not?
 
 - Privacy design understandable (1=unclear … 5=very clear):
+- Guidance on address separation and timing understandable (1=unclear … 5=very clear):
 - **C. Notes:**
 
 ---
@@ -99,6 +108,7 @@ user guide). Optional: connect another account first and note whether the app wa
 - Can you tell from the reclaim anything about other collateral or loans in the pool? (Y/N + why):
 - Was it clear that the reclaim shows this collateral never backed a loan? (1=unclear … 5=very clear):
 - Did the warning appear when another account was connected? (Y/N / not tried):
+- Did the app warn that account A is already used in your first position? (Y/N):
 - **E. Notes:**
 
 ---
@@ -137,6 +147,7 @@ Hover or tap the underlined words. Rate how clear each explanation is (1=unclear
 | Fixed amounts | | |
 | Relayer | | |
 | Account A / Account B | | |
+| Address separation | | |
 | Reclaim | | |
 | Script collateral (if you saw it) | | |
 | Proof | | |
