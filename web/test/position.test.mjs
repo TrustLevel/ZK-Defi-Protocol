@@ -73,3 +73,12 @@ test("without chain state a note is loading, never new", async () => {
   assert.equal(statusOf({ ...note, deposit: { txHash: "ab".repeat(32), outputIndex: 1 } }, null), "loading");
   assert.equal(statusOf(note, { ...empty, deposits: new Set() }), "new");
 });
+
+// Reclaiming is signed by the connected account, which pays the fee. Account A
+// locked the collateral, so A adds no link; any other account would tie itself
+// to this collateral on-chain.
+test("reclaim warns when the paying account did not lock the collateral", () => {
+  const A = "aa".repeat(28), B = "bb".repeat(28);
+  assert.deepEqual(linkageWarnings(note, { step: "reclaim", keyHashes: [A] }), []);
+  assert.equal(linkageWarnings(note, { step: "reclaim", keyHashes: [B] })[0].code, "reclaim-from-other-account");
+});

@@ -10,3 +10,8 @@ test("every glossary entry is complete and short enough for a tooltip", () => {
     assert.doesNotMatch(e.text, /—/, id);
   }
 });
+
+test("the reclaim path is explained, and withdraw no longer sends borrowers through a loan", () => {
+  assert.match(GLOSSARY.reclaim.text, /never backed a loan/);
+  assert.doesNotMatch(GLOSSARY.withdraw.text, /immediate repayment/);
+});

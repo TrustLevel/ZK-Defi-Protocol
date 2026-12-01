@@ -61,3 +61,9 @@ test("counts the lender steps: buying a share and withdrawing it with the lender
   const s = (await app.inject({ method: "GET", url: "/api/analytics" })).json();
   assert.deepEqual(s["2026-11-19"].proofMs, { lender: { 1000: 1 } });
 });
+
+test("reclaim is a step and a proof kind of the closed vocabulary", async () => {
+  const { EVENT } = await import("../src/analytics.mjs");
+  assert.ok(EVENT.properties.step.enum.includes("reclaim"));
+  assert.ok(EVENT.properties.kind.enum.includes("reclaim"));
+});

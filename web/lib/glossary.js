@@ -60,7 +60,11 @@ export const GLOSSARY = {
   },
   withdraw: {
     term: "Withdraw",
-    text: "A lender takes one share out of the pool and gets the current share price, paid to account B by the relayer. Borrowers get their collateral back through repay and unlock instead; collateral that never backed a loan comes back the same way, with an immediate repayment.",
+    text: "A lender takes one share out of the pool and gets the current share price, paid to account B by the relayer. Borrowers get their collateral back through repay and unlock instead, or through reclaim if it never backed a loan.",
+  },
+  reclaim: {
+    term: "Reclaim",
+    text: "Takes back collateral that never backed a loan, without borrowing first. The proof shows the collateral is yours, and the pool records its loan tag so no loan can be taken against it later. The chain sees that this collateral never backed a loan; it learns nothing about anyone else's. Account A signs and gets the 20 ADA back.",
   },
   share: {
     term: "Share",

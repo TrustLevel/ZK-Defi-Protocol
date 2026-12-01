@@ -14,6 +14,9 @@ import Term from "./Term";
 const LABEL = { deposited: "Collateral locked", borrowed: "Borrowed", repaid: "Repaid", unlocked: "Unlocked" };
 
 function Stepper({ status }) {
+  if (status === "reclaimed") {
+    return <div className="text-xs text-accent">Collateral locked — Reclaimed without a loan</div>;
+  }
   const reached = STEPS.indexOf(status);
   return (
     <ol className="flex items-center gap-2 text-xs">
@@ -39,6 +42,7 @@ export default function PositionCard({ note, status, state, account, onAccount, 
   const [error, setError] = useState(null);
   const [backedUp, setBackedUp] = useState(false);
   const [recipient, setRecipient] = useState("");
+  const [reclaiming, setReclaiming] = useState(false);
 
   // signed: the step is signed by the connected account (deposit, repay)
   async function run(name, step, { signed = false } = {}) {
@@ -65,6 +69,7 @@ export default function PositionCard({ note, status, state, account, onAccount, 
   let recipientPkh = null;
   try { recipientPkh = recipient ? deserializeAddress(recipient).pubKeyHash : null; } catch { /* invalid */ }
   const recipientWarnings = recipientPkh ? linkageWarnings(note, { step: "borrow", keyHashes: [recipientPkh] }) : [];
+  const reclaimWarnings = account ? linkageWarnings(note, { step: "reclaim", keyHashes: account.keyHashes }) : [];
 
   return (
     <article className="space-y-4 rounded-lg border border-line bg-surface p-5">
@@ -74,7 +79,8 @@ export default function PositionCard({ note, status, state, account, onAccount, 
       </header>
 
       <Lenses note={note} status={status} state={state} account={account} recipient={recipientPkh ? recipient : ""}
-        warnings={status === "deposited" ? recipientWarnings : status === "borrowed" ? accountWarnings : []} />
+        action={status === "deposited" && reclaiming ? "reclaim" : undefined}
+        warnings={status === "deposited" ? (reclaiming ? reclaimWarnings : recipientWarnings) : status === "borrowed" ? accountWarnings : []} />
 
       {status === "new" && (
         <div className="space-y-3">
@@ -112,7 +118,25 @@ export default function PositionCard({ note, status, state, account, onAccount, 
 
       {status === "pending" && <p className="text-sm text-muted">The collateral was submitted. Waiting for it to appear on-chain…</p>}
 
-      {status === "deposited" && (
+      {status === "deposited" && reclaiming && (
+        <div className="space-y-3">
+          <p className="text-sm">
+            <Term id="reclaim">Reclaim</Term> your 20 ADA without borrowing. The proof shows this collateral is yours; the pool records its
+            loan tag, so no loan can be taken against it afterwards. Connect <strong><Term id="accountA">account A</Term></strong>: it
+            signs, pays the fee and gets the collateral back.
+          </p>
+          {reclaimWarnings.map((w) => <Warning key={w.code}>{w.text}</Warning>)}
+          <div className="flex flex-wrap items-center gap-3">
+            <button disabled={!account || busy} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
+              onClick={() => run("reclaim", (on) => flow.reclaim(on, account, note), { signed: true })}>
+              Reclaim 20 ADA{account ? ` with ${shortAddress(account.address)}` : ""}
+            </button>
+            {!busy && <button className="text-sm text-muted underline" onClick={() => setReclaiming(false)}>Back to borrowing</button>}
+          </div>
+        </div>
+      )}
+
+      {status === "deposited" && !reclaiming && (
         <div className="space-y-3">
           <p className="text-sm">
             Borrow 10 ADA against this collateral. The proof shows that <em>some</em> locked collateral backs the loan,
@@ -132,6 +156,11 @@ export default function PositionCard({ note, status, state, account, onAccount, 
             onClick={() => run("borrow", (on) => flow.borrow(on, note, recipient))}>
             Borrow 10 ADA
           </button>
+          {!busy && (
+            <p className="text-sm text-muted">
+              No loan needed after all? <button className="underline" onClick={() => setReclaiming(true)}>Reclaim the collateral</button> instead.
+            </p>
+          )}
         </div>
       )}
 
@@ -162,6 +191,8 @@ export default function PositionCard({ note, status, state, account, onAccount, 
       )}
 
       {status === "unlocked" && <p className="text-sm text-muted">Done. The collateral is back in account A.</p>}
+
+      {status === "reclaimed" && <p className="text-sm text-muted">Done. The collateral is back in account A; it never backed a loan.</p>}
 
       {events.length > 0 && <Progress events={events} />}
       {error && <Warning>{error}</Warning>}

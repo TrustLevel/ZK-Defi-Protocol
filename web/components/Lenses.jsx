@@ -12,7 +12,7 @@ const hex = (v) => "0x" + BigInt(v).toString(16).slice(0, 10) + "…";
 const TERM = {
   Secret: "secret", "Your secret": "secret", Commitment: "commitment", "Loan nullifier": "nullifier",
   "Repayment marker": "marker", "Which collateral": "anonymitySet", "Which repayment": "marker",
-  "Fee paid by": "relayer", Amount: "fixedAmounts", Loan: "fixedAmounts",
+  "Fee paid by": "relayer", Amount: "fixedAmounts", Loan: "fixedAmounts", "Never backed a loan": "reclaim",
 };
 
 function Row({ label, value, tone }) {
@@ -24,13 +24,27 @@ function Row({ label, value, tone }) {
   );
 }
 
-function lenses({ note, status, state, account, recipient, warnings }) {
+function lenses({ note, status, state, account, recipient, warnings, action }) {
   const deposits = state?.leaves.commitments.length ?? 0;
   const repaid = state?.leaves.repaid.length ?? 0;
   const N = computeNullifier(note.secret);
   const R = computeRepayNullifier(note.secret);
   const linked = warnings.length > 0;
   const secret = ["Secret", "only in this browser", "hidden"];
+  if (action === "reclaim") {
+    return {
+      title: "Reclaim",
+      know: [secret, ["This collateral", "never backed a loan"], ["Returns to", "account A"]],
+      chain: [
+        ["Collateral released", note.deposit ? `${note.deposit.txHash.slice(0, 10)}…#${note.deposit.outputIndex}` : "your collateral"],
+        ["Paid to", "the account that locked it"],
+        ["Loan nullifier", `${hex(N)} (new, matches no loan)`],
+        ["Never backed a loan", "shown for this collateral only"],
+        ["Fee paid by", account ? shortAddress(account.address) : "account A", linked ? "link" : undefined],
+        ["Other collateral", "nothing revealed", "hidden"],
+      ],
+    };
+  }
   switch (status) {
     case "new":
       return {

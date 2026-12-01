@@ -28,7 +28,14 @@ export function statusOf(note, state) {
 // What a step would reveal on-chain if done from this account. keyHashes: the
 // payment key hashes of the connected account (or of the loan recipient).
 export function linkageWarnings(note, { step, keyHashes }) {
-  const fromDepositAccount = keyHashes.some((k) => note.depositKeyHashes.includes(k));
+  const fromDepositAccount = keyHashes.some((k) => (note.depositKeyHashes ?? []).includes(k));
+  // A reclaim is tied to its collateral anyway; only another account adds a link.
+  if (step === "reclaim") {
+    return fromDepositAccount ? [] : [{
+      code: "reclaim-from-other-account",
+      text: "This account did not lock the collateral. It pays the fee of the reclaim, which links it to this collateral on-chain. Connect account A instead.",
+    }];
+  }
   if (!fromDepositAccount) return [];
   if (step === "repay") {
     return [{
