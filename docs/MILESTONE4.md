@@ -260,6 +260,22 @@ ships.
   loan" among the protocol's limits; the M4 feedback form asks testers to reclaim
   collateral themselves (Part E) and to rate the path (Part H).
 
+### History per position and the connected account's role
+
+- **How it works.** Each note keeps its own history: the steps done for it in this browser,
+  each with its transaction, time and the account role (A or B) that signed or received it.
+  With a wallet connected, a card names that account's role in the position or share, and a
+  filter shows only what the connected account took part in.
+- **What for.** Switching between account A and account B in the wallet, a user sees at once
+  which positions belong to which account and what happened when. Everything stays in the
+  note: it travels with the note file and is never sent to the backend, so no server or
+  chain learns which account holds which position.
+- **Where.** `web/lib/notes.js` (`recordStep`, `roleOf`, `stepTxOf`; tests
+  `web/test/history.test.mjs`), `web/components/NoteHistory.jsx`, the position and share
+  cards and the Borrow and Lend tabs.
+- **From the feedback.** The test round on the preview (2026-12-01) asked for the history
+  to be visible per wallet when switching between accounts.
+
 ## 8. Documentation, tooltips, video
 
 - **Tooltips** at every term and decision point: commitment, nullifier, note, anonymity

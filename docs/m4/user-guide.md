@@ -116,6 +116,12 @@ storage belongs to this browser and this site only.
   reads the position's state from the chain and shows the next step.
 - **Lost the note:** the collateral cannot be unlocked, the share cannot be withdrawn. There is
   no admin and no recovery.
+- **History and accounts:** each card keeps the steps done in this browser, with their
+  transaction (**History in this browser**). With a wallet connected, the card says which role
+  that account has in it (account A or B), and **Only positions of the connected account**
+  hides the others. This lives in the note itself: it goes along when you download and import
+  the note, and nothing of it is sent anywhere. Steps done before this history existed, or in
+  another browser without importing the note afterwards, are not listed.
 
 ## Lending
 
