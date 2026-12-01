@@ -14,7 +14,8 @@
     "./chain": "./src/chain.mjs",
     "./mpf": "./src/mpf.mjs",
     "./deployments/preprod-m3-ada.json": "./deployments/preprod-m3-ada.json",
-    "./deployments/preprod-m3-usd.json": "./deployments/preprod-m3-usd.json"
+    "./deployments/preprod-m3-usd.json": "./deployments/preprod-m3-usd.json",
+    "./deployments/preprod-m4-ada.json": "./deployments/preprod-m4-ada.json"
   },
   "scripts": {
     "test": "node --test",

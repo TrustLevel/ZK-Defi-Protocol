@@ -1,7 +1,9 @@
-// The four steps of a position and the two of a pool share, as run from the
-// browser. Proofs are generated here (Web Worker); deposit, repay and buying a
-// share are built here and signed by the connected account; borrow, unlock and
-// withdrawing a share go to the relayer as proofs.
+// The steps of a position and the two of a pool share, as run from the
+// browser. Proofs are generated here (Web Worker); deposit, repay, reclaim and
+// buying a share are built here and signed by the connected account; borrow,
+// unlock and withdrawing a share go to the relayer as proofs. The loans-set
+// proofs for repay and reclaim come from the backend (the MPF library is
+// Node-only); they are public data.
 //
 // on(event) reports progress for the UI:
 //   { type: "proof", kind, stage }       witness | proving | verifying | done
@@ -11,13 +13,18 @@
 //   { type: "retry", reason }            the pool moved; proving again
 import { MeshTxBuilder, deserializeAddress } from "@meshsdk/core";
 import {
-  appendInput, borrowInput, repayInput, settlementInput, lenderWithdrawInput, computeRepayNullifier,
+  appendInput, borrowInput, repayInput, settlementInput, lenderWithdrawInput, reclaimInput, computeRepayNullifier,
 } from "@zk-defi/protocol/crypto";
+import { decodeDepositDatum, addressFromData } from "@zk-defi/protocol/plutus";
 import { deriveScripts } from "@zk-defi/protocol/scripts";
-import { buildDeposit, buildRepay, buildAddLiquidity, buildCollateralSplit, hasCollateral } from "@zk-defi/protocol/tx";
-import deployment from "@zk-defi/protocol/deployments/preprod-m4-lend.json";
+import {
+  buildDeposit, buildRepay, buildReclaim, buildAddLiquidity, buildCollateralSplit, hasCollateral,
+} from "@zk-defi/protocol/tx";
+import deployment from "@zk-defi/protocol/deployments/preprod-m4-ada.json";
 import blueprint from "../../contracts/plutus.json";
-import { getState, fetcher, evaluator, submitTx, relayBorrow, relayUnlock, relayWithdraw, ApiError } from "./api";
+import {
+  getState, fetcher, evaluator, submitTx, relayBorrow, relayUnlock, relayWithdraw, loansProof, ApiError,
+} from "./api";
 import { prove } from "./prover";
 import { payerOf } from "./wallet";
 
@@ -118,7 +125,7 @@ export async function borrow(on, note, recipient) {
     const { txHash } = await relayBorrow(proof, publicSignals, recipient);
     on({ type: "submitted", txHash });
   });
-  return waitFor(on, (s) => s.pool.datum.used_nullifiers.includes(nullifier), "loan");
+  return waitFor(on, (s) => s.sets.openLoans.includes(nullifier), "loan");
 }
 
 // 3. Repay from account B: principal + interest; R enters the repaid set.
@@ -132,9 +139,10 @@ export async function repay(on, account, note) {
     const a = appendInput({ leavesBefore: state.leaves.repaid, leaf: R });
     const { compressed: proof } = await proveStep(on, "repay", r.input);
     const { compressed: appendProof } = await proveStep(on, "append", a.input);
+    const loans = await loansProof("repay", r.nullifier);
     const unsigned = await buildRepay(newBuilder(), {
       S, deployment, pool: state.pool, proof, nullifier: r.nullifier, R, appendProof,
-      newRepaidRoot: a.newRoot, payer: await payerOf(account),
+      newRepaidRoot: a.newRoot, loansProof: loans.proof, newLoansRoot: loans.newRoot, payer: await payerOf(account),
     });
     return signAndSubmit(on, account, unsigned);
   });
@@ -154,6 +162,30 @@ export async function unlock(on, note) {
     on({ type: "submitted", txHash });
   });
   return waitFor(on, (s) => !s.deposits.has(ref), "unlock");
+}
+
+// Reclaim: collateral that never backed a loan, from the connected account
+// (account A, whose address the deposit returns to). The pool records the
+// note's loan nullifier as reclaimed, so no loan can be taken against it later;
+// the whole deposit goes back to its unlock_to.
+export async function reclaim(on, account, note) {
+  await ensureCollateral(on, account);
+  const r = reclaimInput({ secret: note.secret });
+  await withRetry(on, async () => {
+    const state = await getState();
+    const [deposit] = (await fetcher.fetchUTxOs(note.deposit.txHash))
+      .filter((u) => u.input.outputIndex === note.deposit.outputIndex);
+    if (!deposit) throw new Error("The collateral was not found on-chain.");
+    const unlockTo = addressFromData(decodeDepositDatum(deposit.output.plutusData).unlockTo);
+    const { compressed: proof } = await proveStep(on, "reclaim", r.input);
+    const loans = await loansProof("reclaim", r.nullifier);
+    const unsigned = await buildReclaim(newBuilder(), {
+      S, deployment, pool: state.pool, deposit, unlockTo, proof, nullifier: r.nullifier,
+      loansProof: loans.proof, newLoansRoot: loans.newRoot, payer: await payerOf(account),
+    });
+    return signAndSubmit(on, account, unsigned);
+  });
+  return waitFor(on, (s) => s.sets.reclaimedLoans.includes(r.nullifier), "reclaim");
 }
 
 // Lend: buy one pool share from the connected account (account A) at the
@@ -192,5 +224,5 @@ export async function withdraw(on, note, recipient) {
     const { txHash } = await relayWithdraw(proof, publicSignals, recipient);
     on({ type: "submitted", txHash });
   });
-  return waitFor(on, (s) => s.pool.datum.lender_nullifiers.includes(nullifier), "withdrawal");
+  return waitFor(on, (s) => s.sets.withdrawnNotes.includes(nullifier), "withdrawal");
 }

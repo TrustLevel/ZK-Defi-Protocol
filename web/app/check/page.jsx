@@ -5,7 +5,7 @@
 import { useState } from "react";
 import {
   computeCommitment, computeRepayNullifier, computeLenderCommitment, borrowInput, repayInput, settlementInput,
-  appendInput, lenderWithdrawInput,
+  appendInput, lenderWithdrawInput, reclaimInput,
 } from "@zk-defi/protocol/crypto";
 import { prove } from "../../lib/prover";
 import PocNotice from "../../components/PocNotice";
@@ -21,6 +21,7 @@ function inputs() {
     repay: repayInput({ commitments, index: 2, secret }).input,
     settlement: settlementInput({ commitment, secret, repaid: [44n, R], index: 1 }).input,
     lender: lenderWithdrawInput({ notes: [55n, computeLenderCommitment(secret)], index: 1, secret, recipientPkh: "ab".repeat(28) }).input,
+    reclaim: reclaimInput({ secret }).input,
   };
 }
 

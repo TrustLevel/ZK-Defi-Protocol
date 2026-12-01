@@ -1,6 +1,6 @@
 // Main-thread side of the proving worker: one worker, one request per id.
 // prove(kind, input, onStage) -> { proof, publicSignals, compressed, timings }
-//   kind: "append" | "borrow" | "repay" | "settlement" | "lender"
+//   kind: "append" | "borrow" | "repay" | "settlement" | "lender" | "reclaim"
 //   onStage("witness" | "proving" | "verifying")
 
 let worker;

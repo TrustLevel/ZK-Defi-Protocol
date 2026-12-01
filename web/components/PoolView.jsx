@@ -33,10 +33,13 @@ const SHOWS = {
   unlock: () => "20 ADA collateral returned · which repayment: hidden",
   liquidity: () => "one share bought at the current price · lender leaf added",
   withdraw: (a) => `one share paid out at the current price · nullifier ${hex(a.nullifier)} · which share: hidden`,
+  reclaim: (a) => `20 ADA collateral returned, it never backed a loan · nullifier ${hex(a.nullifier)} · matches no loan`,
 };
 
 // What each kind of transaction is called in the feed.
-const KIND = { deposit: "Collateral", borrow: "Borrow", repay: "Repay", unlock: "Unlock", liquidity: "Lend", withdraw: "Withdraw" };
+const KIND = {
+  deposit: "Collateral", borrow: "Borrow", repay: "Repay", unlock: "Unlock", reclaim: "Reclaim", liquidity: "Lend", withdraw: "Withdraw",
+};
 
 // The commitment tree as a grid. No leaf is highlighted: the chain does not
 // know which one is yours, and neither does this page.
@@ -102,7 +105,7 @@ export default function PoolView() {
         <Stat label={<Term id="freeLiquidity">Available</Term>} value={`${ada(free)} ADA`} hint={`free liquidity, ${d.total_shares} lender shares`} />
         <Stat label="Borrowed" value={`${ada(d.total_borrowed)} ADA`} hint={`${utilization}% utilization`} />
         <Stat label={<Term id="interest" />} value={`${Number(d.interest_rate) / 100}%`} hint="flat, per loan" />
-        <Stat label="Open loans" value={d.open_loans.length} />
+        <Stat label="Open loans" value={state.sets.openLoans.length} />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label={<Term id="fixedAmounts">Collateral unit</Term>} value={collateralUnit} hint="every collateral of an asset has this size" />

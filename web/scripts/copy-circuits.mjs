@@ -13,6 +13,7 @@ const CIRCUITS = {
   repay: ["repay_proof", "verification_key_repay"],
   settlement: ["settlement_proof", "verification_key_settlement"],
   lender: ["lender_withdraw", "verification_key_lender_withdraw"],
+  reclaim: ["reclaim_proof", "verification_key_reclaim"],
 };
 
 fs.mkdirSync(OUT, { recursive: true });
