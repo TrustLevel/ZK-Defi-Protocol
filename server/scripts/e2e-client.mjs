@@ -63,6 +63,7 @@ async function state() {
       events: s.leaves.events.map((e) => ({ ...e, nullifier: BigInt(e.nullifier) })),
     },
     sets: Object.fromEntries(Object.entries(s.sets).map(([k, v]) => [k, Array.isArray(v) ? v.map(BigInt) : v])),
+    deposits: s.deposits,
   };
 }
 const evaluator = {
@@ -164,6 +165,7 @@ await until((x) => !x.deposits.includes(`${depHash}#1`), "unlock indexed");
 
 // 5. reclaim — a second deposit that never backs a loan comes back to A's
 // unlock_to; account A signs, the loans-set proof comes from the API
+await ensureCollateral(A);
 s = await state();
 const secret2 = BigInt("0x" + Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("hex"));
 const commitment2 = computeCommitment(secret2);
@@ -187,6 +189,7 @@ log("reclaim", (await api("POST", "/api/submit", { tx: await A.w.signTx(rcTx) })
 await until((x) => x.sets.reclaimedLoans.includes(rc.nullifier), "reclaim indexed");
 
 // 6. lend — account A buys one share; the append proof puts the lender note into lender_root
+await ensureCollateral(A);
 s = await state();
 const lenderSecret = BigInt("0x" + Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("hex"));
 const lenderLeaf = computeLenderCommitment(lenderSecret);
