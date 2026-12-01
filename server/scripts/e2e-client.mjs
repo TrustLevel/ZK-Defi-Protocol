@@ -2,9 +2,10 @@
  * End-to-end check of the backend, acting as the web app would: it talks only
  * to the API (no Blockfrost key), builds deposit and repay without a chain
  * fetcher and has them evaluated by POST /api/evaluate, and sends borrow and
- * unlock as proofs to the relayer; then buys one pool share from account A and
- * withdraws it to account B through the relayer. Two Mesh wallets stand in for
- * the browser wallet's accounts A and B.
+ * unlock as proofs to the relayer; reclaims a second deposit that never backed
+ * a loan (account A signs, loans-set proof from the API); then buys one pool
+ * share from account A and withdraws it to account B through the relayer. Two
+ * Mesh wallets stand in for the browser wallet's accounts A and B.
  *
  *   node --env-file=../.env scripts/e2e-client.mjs http://127.0.0.1:3101
  *
@@ -18,17 +19,18 @@ import * as snarkjs from "snarkjs";
 import * as ff from "ffjavascript";
 import {
   computeCommitment, compressProof, appendInput, borrowInput, repayInput, settlementInput,
-  computeRepayNullifier, computeLenderCommitment, lenderWithdrawInput,
+  computeRepayNullifier, computeLenderCommitment, lenderWithdrawInput, reclaimInput,
 } from "@zk-defi/protocol/crypto";
 import { paymentKeyHash } from "@zk-defi/protocol/plutus";
 import { deriveScripts } from "@zk-defi/protocol/scripts";
-import { buildDeposit, buildRepay, buildAddLiquidity, buildCollateralSplit, hasCollateral } from "@zk-defi/protocol/tx";
-import { buildSets } from "@zk-defi/protocol/mpf";
+import {
+  buildDeposit, buildRepay, buildReclaim, buildAddLiquidity, buildCollateralSplit, hasCollateral,
+} from "@zk-defi/protocol/tx";
 
 const API = process.argv[2] || "http://127.0.0.1:3101";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
-const deployment = read(process.env.DEPLOYMENT_FILE || "packages/protocol/deployments/preprod-m4-lend.json");
+const deployment = read(process.env.DEPLOYMENT_FILE || "packages/protocol/deployments/preprod-m4-ada.json");
 const S = deriveScripts(read(deployment.blueprint || "contracts/plutus.json"), deployment.seed, deployment.vkeys);
 
 // ── API client (what the web app's client does) ──────────────────────────────
@@ -60,6 +62,7 @@ async function state() {
       commitments: s.leaves.commitments.map(BigInt), repaid: s.leaves.repaid.map(BigInt), lenders: s.leaves.lenders.map(BigInt),
       events: s.leaves.events.map((e) => ({ ...e, nullifier: BigInt(e.nullifier) })),
     },
+    sets: Object.fromEntries(Object.entries(s.sets).map(([k, v]) => [k, Array.isArray(v) ? v.map(BigInt) : v])),
   };
 }
 const evaluator = {
@@ -102,7 +105,10 @@ async function ensureCollateral(acc) {
 }
 
 // ── proving (the web app does this in a Web Worker) ──────────────────────────
-const CIRCUIT = { append: "append_proof", borrow: "collateral_semaphore", repay: "repay_proof", settlement: "settlement_proof", lender: "lender_withdraw" };
+const CIRCUIT = {
+  append: "append_proof", borrow: "collateral_semaphore", repay: "repay_proof", settlement: "settlement_proof",
+  lender: "lender_withdraw", reclaim: "reclaim_proof",
+};
 const prove = (kind, input) => snarkjs.groth16.fullProve(input,
   path.join(ROOT, `circuits/${CIRCUIT[kind]}_js/${CIRCUIT[kind]}.wasm`), path.join(ROOT, `circuits/keys/${CIRCUIT[kind]}_final.zkey`));
 const curve = await ff.getCurveFromName("bls12381");
@@ -135,12 +141,12 @@ const b = borrowInput({
 });
 const bp = await prove("borrow", b.input);
 log("borrow relayed", (await api("POST", "/api/relay/borrow", { ...bp, recipient: B.address })).txHash);
-s = await until((x) => x.pool.datum.open_loans.includes(b.nullifier), "borrow indexed");
+s = await until((x) => x.sets.openLoans.includes(b.nullifier), "borrow indexed");
 
 // 3. repay — account B signs; built without a fetcher
 const r = repayInput({ commitments: s.leaves.commitments, index: s.leaves.commitments.indexOf(commitment), secret });
 const ra = appendInput({ leavesBefore: s.leaves.repaid, leaf: r.R });
-const loans = await (await buildSets(s.leaves.events)).repay(r.nullifier);
+const loans = await api("POST", "/api/loans-proof", { kind: "repay", nullifier: r.nullifier.toString() });
 const repTx = await buildRepay(new MeshTxBuilder({ fetcher, evaluator }), {
   S, deployment, pool: s.pool, nullifier: r.nullifier, R: r.R, newRepaidRoot: ra.newRoot, payer: await B.payer(),
   loansProof: loans.proof, newLoansRoot: loans.newRoot,
@@ -154,8 +160,33 @@ s = await until((x) => x.leaves.repaid.includes(r.R), "repay indexed");
 const R = computeRepayNullifier(secret);
 const sp = await prove("settlement", settlementInput({ commitment, secret, repaid: s.leaves.repaid, index: s.leaves.repaid.indexOf(R) }).input);
 log("unlock relayed", (await api("POST", "/api/relay/unlock", { ...sp, deposit: { txHash: depHash, outputIndex: 1 } })).txHash);
+await until((x) => !x.deposits.includes(`${depHash}#1`), "unlock indexed");
 
-// 5. lend — account A buys one share; the append proof puts the lender note into lender_root
+// 5. reclaim — a second deposit that never backs a loan comes back to A's
+// unlock_to; account A signs, the loans-set proof comes from the API
+s = await state();
+const secret2 = BigInt("0x" + Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("hex"));
+const commitment2 = computeCommitment(secret2);
+const ap2 = appendInput({ leavesBefore: s.leaves.commitments, leaf: commitment2 });
+const dep2Tx = await buildDeposit(new MeshTxBuilder({ fetcher, evaluator }), {
+  S, deployment, pool: s.pool, commitment: commitment2, newGroupRoot: ap2.newRoot, unlockTo: A1.address, payer: await A.payer(),
+  appendProof: compressProof(curve, (await prove("append", ap2.input)).proof),
+});
+const { txHash: dep2Hash } = await api("POST", "/api/submit", { tx: await A.w.signTx(dep2Tx) });
+log("deposit (to reclaim)", dep2Hash);
+s = await until((x) => x.leaves.commitments.includes(commitment2), "deposit indexed");
+const rc = reclaimInput({ secret: secret2 });
+const rcLoans = await api("POST", "/api/loans-proof", { kind: "reclaim", nullifier: rc.nullifier.toString() });
+const [dep2] = (await api("GET", `/api/utxos/${dep2Hash}`)).filter((u) => u.input.outputIndex === 1);
+const rcTx = await buildReclaim(new MeshTxBuilder({ fetcher, evaluator }), {
+  S, deployment, pool: s.pool, deposit: dep2, unlockTo: A1.address, nullifier: rc.nullifier,
+  loansProof: rcLoans.proof, newLoansRoot: rcLoans.newRoot, payer: await A.payer(),
+  proof: compressProof(curve, (await prove("reclaim", rc.input)).proof),
+});
+log("reclaim", (await api("POST", "/api/submit", { tx: await A.w.signTx(rcTx) })).txHash);
+await until((x) => x.sets.reclaimedLoans.includes(rc.nullifier), "reclaim indexed");
+
+// 6. lend — account A buys one share; the append proof puts the lender note into lender_root
 s = await state();
 const lenderSecret = BigInt("0x" + Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("hex"));
 const lenderLeaf = computeLenderCommitment(lenderSecret);
@@ -167,14 +198,14 @@ const lendTx = await buildAddLiquidity(new MeshTxBuilder({ fetcher, evaluator })
 log("share bought", (await api("POST", "/api/submit", { tx: await A.w.signTx(lendTx) })).txHash);
 s = await until((x) => x.leaves.lenders.includes(lenderLeaf), "share indexed");
 
-// 6. withdraw — proof to the relayer; one share's value to account B
+// 7. withdraw — proof to the relayer; one share's value to account B
 const lw = lenderWithdrawInput({
   notes: s.leaves.lenders, index: s.leaves.lenders.indexOf(lenderLeaf), secret: lenderSecret,
   recipientPkh: paymentKeyHash(B.address), lenderExternalNullifier: s.pool.datum.lender_external_nullifier,
 });
 const wp = await prove("lender", lw.input);
 log("withdraw relayed", (await api("POST", "/api/relay/withdraw", { ...wp, recipient: B.address })).txHash);
-await until((x) => x.pool.datum.lender_nullifiers.includes(lw.nullifier), "withdraw indexed");
+await until((x) => x.sets.withdrawnNotes.includes(lw.nullifier), "withdraw indexed");
 
 await curve.terminate();
 await globalThis.curve_bls12381?.terminate();

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildApp } from "../src/app.mjs";
 import { IndexLagError } from "../src/chain-service.mjs";
+import { buildSets } from "@zk-defi/protocol/mpf";
 
 const deployment = { network: "preprod", policyId: "aa", poolAddress: "addr_pool", collateralAddress: "addr_coll" };
 const snapshot = {
@@ -9,6 +10,11 @@ const snapshot = {
   pool: { utxo: { input: { txHash: "ab", outputIndex: 0 } }, datum: { group_root: 2n ** 254n, open_loans: [5n] } },
   leaves: { commitments: [7n], repaid: [], lenders: [8n] },
   deposits: [`${"cd".repeat(32)}#1`],
+  // loan 5 open, loan 6 repaid, 9 reclaimed, share 4 withdrawn
+  sets: await buildSets([
+    { type: "borrow", nullifier: 5n }, { type: "borrow", nullifier: 6n }, { type: "repay", nullifier: 6n },
+    { type: "reclaim", nullifier: 9n }, { type: "withdraw", nullifier: 4n },
+  ]),
 };
 const okChain = { state: async () => snapshot };
 const txService = { evaluate: async () => [{ index: 0, budget: { mem: 1n, steps: 2n } }], submit: async () => "cafe" };
@@ -76,4 +82,40 @@ test("behind a trusted proxy the rate limit is per client", async () => {
   for (let i = 0; i < 10; i++) assert.equal((await relay("1.1.1.1")).statusCode, 200);
   assert.equal((await relay("1.1.1.1")).statusCode, 429);
   assert.equal((await relay("2.2.2.2")).statusCode, 200);
+});
+
+test("GET /api/state carries the nullifier sets, so the browser derives every status itself", async () => {
+  const app = await buildApp({ chain: okChain, txService, deployment });
+  const { sets } = (await app.inject({ method: "GET", url: "/api/state" })).json();
+  assert.deepEqual(sets, {
+    loansRoot: snapshot.sets.loansRoot, withdrawnRoot: snapshot.sets.withdrawnRoot,
+    openLoans: ["5"], usedLoans: ["5", "6", "9"], reclaimedLoans: ["9"], withdrawnNotes: ["4"],
+  });
+});
+
+test("POST /api/loans-proof serves the MPF proof and new root for a repay and a reclaim", async () => {
+  const app = await buildApp({ chain: okChain, txService, deployment });
+  const post = (payload) => app.inject({ method: "POST", url: "/api/loans-proof", payload });
+  const repay = await post({ kind: "repay", nullifier: "5" });
+  assert.equal(repay.statusCode, 200);
+  assert.deepEqual(repay.json(), JSON.parse(JSON.stringify(await snapshot.sets.repay(5n))));
+  const reclaim = await post({ kind: "reclaim", nullifier: "77" });
+  assert.equal(reclaim.statusCode, 200);
+  assert.equal(reclaim.json().newRoot, (await snapshot.sets.reclaim(77n)).newRoot);
+});
+
+test("POST /api/loans-proof refuses what the pool would refuse, and malformed requests", async () => {
+  const app = await buildApp({ chain: okChain, txService, deployment });
+  const post = (payload) => app.inject({ method: "POST", url: "/api/loans-proof", payload });
+  for (const [payload, code] of [
+    [{ kind: "repay", nullifier: "6" }, 409], // already repaid
+    [{ kind: "repay", nullifier: "77" }, 409], // never borrowed
+    [{ kind: "reclaim", nullifier: "5" }, 409], // borrowed
+    [{ kind: "reclaim", nullifier: "9" }, 409], // reclaimed already
+    [{ kind: "borrow", nullifier: "1" }, 400],
+    [{ kind: "repay", nullifier: "0x5" }, 400],
+    [{ kind: "repay", nullifier: "5", extra: 1 }, 400],
+  ]) {
+    assert.equal((await post(payload)).statusCode, code, JSON.stringify(payload));
+  }
 });
