@@ -8,8 +8,8 @@ talks to the same M4 pool on Cardano Preprod.
 
 | Part | What it does | Holds |
 |---|---|---|
-| **Web app** (static files, served by Caddy) | Everything you see. Generates every proof in your browser, builds deposit and repay, keeps your notes in the browser. | Nothing on the server. |
-| **Backend** (Node) | Reads the pool and both Merkle trees from the chain, forwards evaluation and submission to Blockfrost, and runs the relayer for borrow and unlock. | The Blockfrost key and the relayer wallet. No secret of any user. |
+| **Web app** (static files, served by Caddy) | Everything you see. Generates every proof in your browser, builds the collateral lock, repay, reclaim and share purchase, keeps your notes in the browser. | Nothing on the server. |
+| **Backend** (Node) | Reads the pool, its Merkle trees and nullifier sets from the chain, serves the loans-set proofs for repay and reclaim, forwards evaluation and submission to Blockfrost, and runs the relayer for borrow, unlock and share withdrawals. | The Blockfrost key and the relayer wallet. No secret of any user. |
 
 Caddy faces the network and forwards `/api` to the backend. The backend is not exposed on
 its own.
@@ -49,16 +49,18 @@ Caddy fetches the certificate on the next start.
 
 ## Check that it is the same protocol
 
-- **Same pool.** The Pool tab shows the same liquidity, deposits and chain activity as
+- **Same pool.** The Pool tab shows the same liquidity, collateral and chain activity as
   the hosted preview and as [Cardanoscan](https://preprod.cardanoscan.io): it reads the
-  pool NFT `e59c25d2…` (`packages/protocol/deployments/preprod-m4.json`).
+  pool NFT `5b666b37…` (`packages/protocol/deployments/preprod-m4-ada.json`, the backend's
+  default; `DEPLOYMENT_FILE` picks another).
 - **Same contracts.** The script hashes are derived at build time from
   `contracts/plutus.json` and the deployment's parameters, the same way the CLI and the
   tests do (`packages/protocol/src/scripts.mjs`).
 - **Proofs in the browser.** Open the browser's developer tools, Network tab, and run a
   step. The circuit files are loaded from your own server; the requests to `/api` carry
-  only public data and, for borrow and unlock, the proof. The secret is never sent.
-- **Browser check.** <http://localhost:8080/check> generates and verifies all four proofs
+  only public data and, for borrow, unlock and withdraw, the proof. The secret is never
+  sent.
+- **Browser check.** <http://localhost:8080/check> generates and verifies all six proofs
   in your browser and shows the timings.
 
 ## Without Docker

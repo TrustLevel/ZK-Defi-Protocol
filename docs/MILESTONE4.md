@@ -4,8 +4,11 @@
 **Deliverable:** a simple web-based UI that lets users request loans, verify collateral
 and manage repayments using zk-SNARK proofs, tested with users, with documentation and
 tooltips.
-**Status:** Plan. Builds on the M3 protocol (`contracts/validators/v5/`, tag `m3-poa-v6`)
-on Cardano **Preprod** (§9).
+**Builds on:** the M3 protocol (tag `m3-poa-v6`: lending pool with lender shares, loan
+asset per pool, collateral in ADA or native tokens, relayer), extended by the reclaim
+path (§7), on Cardano **Preprod**.
+**Live preview:** <https://lending.trustlevel.io> (test ADA only). Evidence index:
+[`MILESTONE4-EVIDENCE.md`](MILESTONE4-EVIDENCE.md).
 
 ---
 
@@ -15,16 +18,16 @@ The milestone as defined in the Catalyst portal, and where each part is delivere
 
 | Portal item | Delivered by |
 |---|---|
-| UI integration with smart contracts for private loan issuance and repayment | Web app over `lending_pool_v5` / `collateral_v5` (§3, §4) |
-| User flow for generating zk-proofs for loan requests, repayments and collateral verification | In-browser Groth16 proving for deposit, borrow, repay and unlock (§3.3) |
+| UI integration with smart contracts for private loan issuance and repayment | Web app over `lending_pool_v5` and `collateral_v5` on the M4 pool (§3, §4) |
+| User flow for generating zk-proofs for loan requests, repayments and collateral verification | In-browser Groth16 proving for every step: collateral, borrow, repay, unlock, reclaim, share purchase and withdrawal (§3.3) |
 | User testing and protocol updates based on feedback | Test round with privacy-preserving analytics (§6), protocol update (§7) |
-| Comprehensive documentation and tooltips | In-app tooltips, user guide, video walkthrough (§8) |
-| **AC:** interact with the protocol privately, without revealing transaction or collateral details | Privacy design of the UI (§5) |
+| Comprehensive documentation and tooltips | In-app tooltips and guidance, user guide, self-hosting guide, video walkthrough (§8) |
+| **AC:** interact with the protocol privately, without revealing transaction or collateral details | Privacy design of the UI, address separation and timing guidance (§5) |
 | **AC:** protocol updates take user feedback into account | §7 |
-| **AC:** documentation and tooltips are comprehensible | §8 |
-| **Evidence:** UI code, user-testing analytics, documentation + tooltips + video on GitHub | `ui/`, `docs/m4/` |
+| **AC:** documentation and tooltips are comprehensible | §8, rated by the testers |
+| **Evidence:** UI code, user-testing analytics, documentation + tooltips + video on GitHub | `web/`, `server/`, `packages/protocol/`, `docs/m4/` |
 
-The UI adds no new trust: every action is still authorized by a zk-SNARK proof verified
+The UI adds no new trust: every action is authorized by a zk-SNARK proof verified
 on-chain. There is no admin key and no signature on any protocol path.
 
 ---
@@ -33,46 +36,50 @@ on-chain. There is no admin key and no signature on any protocol path.
 
 ### Two lenses
 
-Every action shows two panels side by side:
+Every step shows two panels side by side:
 
 - **What you know:** your secret (kept in the browser), your position, your amounts.
 - **What the chain sees:** exactly what the transaction puts on-chain: a commitment, a
-  nullifier, "one unit of 20 ADA", and no link to your deposit.
+  nullifier, "one unit of 20 ADA", and what stays hidden (which collateral, which
+  repayment, which share).
 
-Privacy is not a claim in the docs; the user sees it at every step. When an action
-would link two steps on-chain (for example a repayment paid from the wallet that made
-the deposit), the chain panel shows that link before the user signs.
+Privacy is not only a claim in the docs; the user sees it at every step. When a step
+would link two things on-chain (for example a repayment paid from the account that
+locked the collateral), the chain panel marks that link and a warning names it before
+the user signs (§5).
 
 ### Three areas
 
 **Pool** (public, no wallet needed)
-- Liquidity, total borrowed, utilization, interest rate, denominations
-  (20 ADA collateral → 10 ADA loan).
-- **Anonymity set:** the commitment tree as a grid of leaves. The user's own leaf is not
-  highlighted, because the chain does not know which one it is.
-- **Activity feed:** deposits, borrows, repayments and unlocks as they appear on-chain,
-  showing that they cannot be linked to each other.
+- Free liquidity, total borrowed, utilization, interest rate, open loans, the fixed units
+  (20 ADA collateral, 10 ADA loan).
+- **Anonymity set:** the commitment tree as a grid of leaves. No leaf is highlighted,
+  because the chain does not know which one is the user's.
+- **Activity feed:** collateral locks, borrows, repayments, unlocks, reclaims, share
+  purchases and withdrawals as they appear on-chain, each with what it shows and what
+  it hides.
 
 **Borrow** (the user's positions)
-- Each position is a card with a state machine:
-  `Deposited → Borrowed → Repaid → Unlocked`.
-- Each transition is one button. The card names the account to connect for the step
-  (§4). Proof generation is visible: witness → proving → local verification, with timing
-  and the note that the secret never left the browser.
-- **Note:** the secret, commitment, leaf index and deposit reference are a note the user
-  must back up (download) before the deposit is submitted, and can import again on any
-  device. Losing the note means losing the collateral; the UI says so plainly.
+- Each position is a card with its state, `Collateral locked → Borrowed → Repaid →
+  Unlocked`, or `Reclaimed` for collateral that never backed a loan (§7).
+- Each step is one button. The card names the account to use for it (§4), shows the
+  proof generation (witness, proving, local verification, with timing) and keeps the
+  position's history: each step with its transaction and account role.
+- **Note:** the secret and the collateral reference are a note the user must download
+  before the collateral is locked, and can import again on any device. Losing the note
+  means losing the collateral; the UI says so plainly.
 
-**Lend**
-- Add liquidity, pool statistics, the lender's contribution.
-- Withdrawing liquidity is not part of the current protocol; the UI states this openly
-  (see §7).
+**Lend** (the user's pool shares)
+- Buy one share at the current share price from account A, withdraw it to account B
+  through the relayer. Buy price, payout per share, shares in the pool and how many can
+  be withdrawn right now (free liquidity).
+- Each share is a lender note with the same backup, import and history as a position.
 
-### Position status is computed in the browser
+### State is computed in the browser
 
-The browser downloads the full public sets (commitments, open and used loan nullifiers,
-repayment nullifiers) and derives the state of each note locally. The server never
-learns which position a visitor owns.
+The browser downloads the public sets (commitments, repayment markers, lender leaves, and
+the open, used and reclaimed loan nullifiers and withdrawn shares) and derives the state
+of each note locally. The server never learns which position or share a visitor holds.
 
 ---
 
@@ -80,120 +87,137 @@ learns which position a visitor owns.
 
 ### 3.1 Shared protocol module
 
-`packages/protocol` holds the protocol logic once, for the backend, the web app and
-the command line: Poseidon255 leaves and nullifiers, the Merkle trees, BLS12-381 point
-compression, circuit inputs, every datum and redeemer, the script parameter chain,
-the transaction builders and the chain reader. It has no Node built-ins in the parts
-the browser uses. Its tests check it against the chain: values and data hashes of a
-Preprod cycle on the M4 pool, the parked verification key, and the deployed script
-hashes.
+`packages/protocol` holds the protocol logic once, for the backend, the web app and the
+command line: Poseidon255 leaves and nullifiers, the Merkle trees, the nullifier sets as
+Merkle Patricia Forestry tries, BLS12-381 point compression, circuit inputs, every datum
+and redeemer, the script parameter chain, the transaction builders and the chain reader.
+The parts the browser uses have no Node built-ins. Its tests check it against the chain:
+values and data hashes of the Preprod cycles, the parked verification keys and the
+deployed script hashes.
 
-`offchain/cli/m4/run.mjs` is a command line client on this module. It reads the pool
-and both trees from the chain and keeps only the user's note locally, as the web app
-does.
+`offchain/cli/m4/run.mjs` is a command line client on this module. It reads the pool and
+its trees from the chain and keeps only the user's notes locally, as the web app does.
 
 ### 3.2 Web app
 
-Next.js with `@meshsdk/react` and CIP-30 wallet connection, the same stack as the
-ZK-Voting-App frontend. Deposit and repay are signed by the user's wallet in the
-browser; borrow and unlock need no user signature (§5).
+Next.js with CIP-30 wallet connection (Mesh), built as static files. Collateral, repay,
+reclaim and share purchases are signed by the user's wallet in the browser; borrow,
+unlock and share withdrawals need no user signature (§5).
 
 ### 3.3 In-browser proving
 
-All five proofs are generated with snarkjs in the browser (borrow, repay, settlement and
-the append proof used by deposit and repay). Circuit `.wasm` and `.zkey` files
-(1–8 MB each) are loaded on demand and cached. Proving runs in a Web Worker so the page
-stays responsive, and each proof is verified locally before the transaction is built.
+Every proof is generated with snarkjs in the browser: append (collateral, repay, share
+purchase), borrow, repay, settlement (unlock), lender withdraw and reclaim. Circuit
+`.wasm` and `.zkey` files are loaded on demand and cached. Proving runs in a Web Worker
+so the page stays responsive, and each proof is verified locally before the transaction
+is built.
 
 Measured with the app's browser check (`/check`) in Chrome on a laptop (8 cores),
 witness + proving + local verification, files cached:
 
 | Proof | Time |
 |---|---|
-| Append (deposit, repay) | 1.4 s |
+| Append (collateral, repay, share purchase) | 1.5 s |
 | Borrow | 0.7 s |
 | Repay | 1.0 s |
 | Settlement (unlock) | 0.8 s |
-
-The page stays responsive while proving.
+| Lender withdraw | 0.7 s |
+| Reclaim | 0.2 s |
 
 ### 3.4 Server
 
-A small Node backend (Fastify), separate from the web app so the relayer key never
-lives in the frontend process. It is stateless, holds no user secret and can rebuild
-everything from the chain at any time. Three jobs:
+A small Node backend (Fastify), separate from the web app so the relayer key never lives
+in the frontend process. It holds no user secret and rebuilds everything from the chain.
+Four jobs:
 
-1. **Read:** follow the pool NFT's transaction history, decode the `DepositCollateral` and
-   `RepayAnonymous` redeemers and serve the leaf lists of `group_root` and `repaid_root`,
-   plus the current pool UTxO. Every client rebuilds the roots itself and checks them
-   against the on-chain datum. The redeemers are decoded from their CBOR: the leaves are
-   255-bit integers and must not pass through a JSON number.
-2. **Evaluate and submit:** script evaluation and submission go through the server, so no
+1. **Read:** follow the pool NFT's transaction history, decode every pool redeemer from
+   its CBOR (the leaves are 255-bit integers and must not pass through a JSON number),
+   and serve the leaves of the three trees, the nullifier sets and the live pool UTxO.
+   A snapshot is served only when the leaves rebuild the roots in the pool datum.
+2. **Loans-set proofs:** the Merkle Patricia Forestry proof a repay or a reclaim needs
+   (the library is Node-only). The nullifier it is asked for is public in the
+   transaction moments later.
+3. **Evaluate and submit:** script evaluation and submission go through the server, so no
    Blockfrost key is shipped to the browser.
-3. **Relay:** build, sign and submit borrow and unlock, paying fees and script
-   collateral (§5). Rate-limited.
+4. **Relay:** check the proof off-chain, then build, sign and submit borrow, unlock and
+   share withdrawals, paying fees and script collateral (§5). It refuses what the pool
+   would refuse (a used nullifier, a stale root, no free liquidity) before building, and
+   is rate-limited per payout key and per day.
 
 ---
 
 ## 4. User flow
 
-The user works with two accounts of their wallet (most CIP-30 wallets hold several):
-**account A** owns the collateral, **account B** owns the loan. The UI names the account
-to connect at each step.
+The user works with separate accounts of their wallet (most CIP-30 wallets hold several):
+**account A** owns the collateral or buys the share, **account B** receives the loan or
+the share's payout. The UI names the account to use at each step.
 
 | Step | Proofs (in browser) | Paid from | On-chain effect |
 |---|---|---|---|
-| Deposit | append (commitment → `group_root`) | account A | 20 ADA locked under a commitment; `unlock_to` = account A |
+| Lock collateral | append (commitment → `group_root`) | account A | 20 ADA locked under a commitment; `unlock_to` = account A |
 | Borrow | borrow (membership, recipient-bound) | relayer | 10 ADA to account B |
 | Repay | repay + append (R → `repaid_root`) | account B | 10 ADA principal + 5 % interest to the pool |
-| Unlock | settlement (R ∈ `repaid_root`) | relayer | 20 ADA to the deposit's `unlock_to` |
+| Unlock | settlement (R ∈ `repaid_root`) | relayer | 20 ADA to the collateral's `unlock_to` |
+| Reclaim (instead of a loan) | reclaim (commitment ↔ N) | account A | 20 ADA to `unlock_to`; N recorded as reclaimed |
+| Buy a share | append (lender leaf → `lender_root`) | account A | the current share price into the pool |
+| Withdraw a share | lender withdraw (membership, recipient-bound) | relayer | the current share price to account B |
 
 ---
 
 ## 5. Privacy in the UI
 
-M3 named the remaining linkage on a transparent ledger: the wallet that pays fees and the
-payout addresses (MILESTONE3 §5, Privacy boundary, item 3). The UI closes it where the
-protocol allows:
+On a transparent ledger the proofs hide which collateral backs which loan, which
+repayment frees which collateral and which share pays out to whom. What can still link a
+user's steps is the accounts and the timing (MILESTONE3 §5, Privacy boundary). The UI
+covers both:
 
-- **Relayer for borrow and unlock.** Neither step needs funds from the user beyond fees.
-  The borrow proof is bound to the recipient key and the unlock pays to the `unlock_to`
-  address fixed at deposit, so a relayer can submit both without being able to redirect
-  funds. The user's wallet does not appear in these transactions.
-- **Two accounts.** The loan output carries the loan nullifier, and the repayment reveals
-  it, so borrow and repay are linked by design. Repaying from account B, the account that
-  received the loan, keeps that link away from account A and its deposit. Repaying from
-  the deposit wallet would connect deposit and borrow through the wallet; the UI shows
-  that link in the chain panel before the user signs.
-- **Collateral returns to account A.** The unlock spends its own deposit, so it is
-  linked to that deposit by design; paying the collateral back to the account that
-  deposited it reveals nothing more. What the unlock hides is which repayment, and so
-  which loan, it belongs to.
-- **Client-side state.** Secrets, notes and position status stay in the browser (§2).
+- **Relayer for borrow, unlock and withdraw.** None of these steps needs funds from the
+  user. The borrow and withdraw proofs are bound to the recipient key and the unlock pays
+  to the `unlock_to` address fixed with the collateral, so the relayer submits them
+  without being able to redirect funds. The user's wallet does not appear in them.
+- **Address separation.** The Borrow and Lend tabs open with a short guide: account A
+  locks and gets back the collateral (or buys the share), account B receives and repays
+  the loan (or receives the payout), each account is funded on its own, never from the
+  other, and each position or share gets fresh accounts. At each step the app warns when
+  the account in use would link things on-chain: a repayment from account A, a loan or a
+  share payout to the account that locked or bought it, a reclaim paid by another
+  account, and an account that already has a role in another of the user's positions or
+  shares. The checks use the notes in this browser and their history only.
+- **Timing.** Before a borrow, an unlock or a withdrawal, the app counts how many steps of
+  the same kind happened on-chain since the user's own (collateral locks, repayments,
+  share purchases). With few in between, it says that the step can be paired by its time
+  and that waiting hides it better. It does not delay the step.
+- **Collateral returns to account A.** An unlock or a reclaim spends its own collateral,
+  so it is linked to that collateral by design; paying it back to the account that
+  locked it reveals nothing more. What the unlock hides is which repayment, and so which
+  loan, it belongs to.
+- **Client-side state.** Secrets, notes, their history and every status stay in the
+  browser (§2).
 - **No identifying analytics.** See §6.
 
 What stays visible, stated in the UI and the docs:
 
-- Deposit is paid from account A and repay from account B. Repay is linked to its borrow
-  by design (both carry the loan nullifier).
-- Funding: if account B is funded from account A, that transfer links them. The guide
-  asks testers to fund each account separately (for example from the faucet).
-- Timing and the size of the anonymity set (MILESTONE3 §5, items 1 and 2).
-- The relayer sees the borrow and unlock transactions it pays for, which are public
-  anyway; it learns no secret.
+- Collateral is locked from account A and the loan repaid from account B; a repayment is
+  linked to its borrow by design (both carry the loan nullifier).
+- A reclaim shows that this collateral never backed a loan.
+- Funding between the user's own accounts links them; the guide and the tester form ask
+  users to fund each account separately (for example from the faucet).
+- The time of each transaction and the size of the anonymity sets (MILESTONE3 §5).
+- The relayer sees the transactions it pays for, which are public anyway; it learns no
+  secret.
 - The backend of the hosted preview receives the requests of every step and could, in
-  principle, connect them by IP address. It does not log IP addresses, but a user who
-  does not want to rely on that runs the stack themselves (§9) or connects through Tor.
+  principle, connect them by IP address. It does not log IP addresses; a user who does
+  not want to rely on that runs the stack themselves (§9) or connects through Tor.
 
 ---
 
 ## 6. User testing and analytics
 
-**Robustness for a shared pool.** All deposits, borrows and repayments spend the single
-pool UTxO, and append proofs depend on the current root and index. When another user's
-transaction lands first, the UI rebuilds the proof against the new state and submits
-again. Between steps it waits for the indexer to catch up. When the wallet has no
-pure-ADA UTxO for script collateral, the UI creates one.
+**Robustness for a shared pool.** Every protocol step spends the single pool UTxO, and
+the proofs depend on the current roots. When another user's transaction lands first, the
+UI proves again against the new state and submits again. Between steps it waits for the
+backend's index to catch up. When the wallet has no pure-ADA UTxO for script collateral,
+the UI creates one.
 
 **Analytics without identifying data.** The backend keeps counters per day and nothing
 else: which step started, was signed, submitted, confirmed or failed (with an error class,
@@ -202,12 +226,15 @@ event is stored on its own, one request carries one step so nothing links two st
 position, and anything outside this vocabulary (addresses, transaction hashes,
 commitments, nullifiers, free text) is refused. The counters are public at
 `/api/analytics`. Testers can switch counting off in the page footer, which also lists
-every request their browser sent. Results are published in `docs/m4/` as data and a
-report.
+every request their browser sent. After the test round, the counters are published in
+`docs/m4/analytics/` as data and a report.
 
-**Feedback.** Testers follow a short task script (deposit, borrow, repay, unlock, add
-liquidity) and answer a structured questionnaire, including what they expected to be
-able to do and could not.
+**Feedback.** Independent testers follow the feedback form
+(`docs/Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`): one full loan cycle,
+a privacy check on the explorer including the address-separation and timing guidance,
+recovering a position from its note, reclaiming collateral without a loan, buying and
+withdrawing a share, rating every tooltip and the user guide, and what they expected to
+be able to do and could not. Their reports are published in `docs/Tester-Feedback/`.
 
 ---
 
@@ -276,14 +303,35 @@ ships.
 - **From the feedback.** The test round on the preview (2026-12-01) asked for the history
   to be visible per wallet when switching between accounts.
 
+### Guidance and warnings on address separation and timing
+
+- **How it works.** The Borrow and Lend tabs open with a guide on keeping accounts apart.
+  Each step warns when its account would link things on-chain, including an account that
+  already has a role in another of the user's positions or shares, and borrow, unlock and
+  withdrawal show a hint when only few steps of the same kind happened since the user's
+  own (§5).
+- **What for.** The protocol hides the links between a user's steps; the user's accounts
+  and timing can still reveal them. The guidance turns the documented privacy boundary
+  into what the user does at each step.
+- **Where.** `web/components/SeparationGuide.jsx`; `web/lib/position.js`
+  (`crossPositionWarnings`, `timingHints`; tests `web/test/separation.test.mjs`); the
+  position and share cards; glossary entry *Address separation*.
+- **From the feedback.** The M3 review asks that "In M4, the UI should warn users and
+  provide guidance on address separation"; the M4 feedback form asks testers whether the
+  guidance was clear and whether they followed it (Part C).
+
 ## 8. Documentation, tooltips, video
 
-- **Tooltips** at every term and decision point: commitment, nullifier, note, anonymity
-  set, why amounts are fixed, why the note must be backed up, what the relayer can and
-  cannot do.
-- **User guide** in `docs/m4/` for the hosted Preprod preview: wallet setup with two
-  accounts, test ADA, the full cycle, recovering a position from a note.
-- **Self-hosting guide**: run the same stack locally (§9).
+- **Tooltips** at every term and decision point: collateral and liquidity, note, secret,
+  commitment, anonymity set, loan nullifier, repayment marker, fixed amounts, relayer,
+  accounts A and B, address separation, script collateral, proof, interest, share and
+  share price, free liquidity, withdraw and reclaim (`web/lib/glossary.js`).
+- **In-app guidance:** the address-separation guide, the two lenses, warnings before a
+  linking step and timing hints (§5).
+- **User guide** (`docs/m4/user-guide.md`) for the hosted Preprod preview: wallet setup
+  with separate accounts, test ADA, the full cycle, reclaiming, lending, recovering a
+  position from its note, and what to do when something goes wrong.
+- **Self-hosting guide** (`docs/m4/self-hosting.md`): run the same stack locally (§9).
 - **Video walkthrough** of the full loan and repayment cycle with in-browser zk-SNARK
   proofs, showing both lenses.
 
@@ -291,8 +339,10 @@ ships.
 
 ## 9. Deployment
 
-- **Contracts:** a separate Preprod deployment of the same `v5` contracts (new pool NFT,
-  same parked verification keys). The M3 pool is left untouched.
+- **Contracts:** the M3 validators with the reclaim path, on their own Preprod pool
+  (`packages/protocol/deployments/preprod-m4-ada.json`): a pool that lends ADA and accepts
+  20 ADA collateral. It reuses the five verification keys parked for M3 and adds the
+  reclaim key; the M3 pools are left untouched.
 - **Hosted preview:** web app and backend behind Caddy via Docker Compose on a VPS, for
   the test and review period. The relayer wallet holds only a small amount of test ADA.
 - **Self-hosting:** the same Docker Compose setup with `.env.example` (Blockfrost key,
@@ -303,23 +353,6 @@ ships.
 
 ## 10. Out of scope
 
-Mainnet, multiple pools or denominations, liquidations and variable interest. One pool,
-fixed denominations, Preprod.
-
----
-
-## 11. Build order
-
-1. M4 deployment of the contracts.
-2. Two-account cycle with a relayer, run from the CLI: account A deposits, the relayer
-   submits the borrow to account B, account B repays, the relayer submits the unlock.
-3. Shared protocol module (`packages/protocol`) and the M4 command line client on it,
-   run through a full cycle.
-4. Backend: indexer, evaluate and submit, relayer.
-5. Web app skeleton with in-browser proving in a Web Worker.
-6. Borrower flow: notes, account switching, client-side state, retry on pool contention.
-7. Two-lens panels with the linkage indicator.
-8. Pool and Lend areas.
-9. Analytics and tooltips.
-10. Docker Compose, self-hosting guide, hosted preview.
-11. Test round, protocol update from the feedback (§7), documentation and video.
+Mainnet, liquidations and variable interest. The preview runs one ADA pool; pools that
+lend a native token or accept token collateral are part of the protocol (M3) and of the
+command line client, not of the UI.

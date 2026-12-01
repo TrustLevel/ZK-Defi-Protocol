@@ -39,6 +39,12 @@ your loan through that account. With two accounts, your collateral (A) and your 
 **Test ADA.** Get it from the [Preprod faucet](https://docs.cardano.org/cardano-testnets/tools/faucet),
 **separately for each account**. Sending ADA from A to B would link the two accounts on-chain.
 
+**Keep accounts apart.** The Borrow and Lend tabs open with a short guide on this. In short:
+A locks and gets back the collateral (or buys a share), B receives and repays the loan (or
+receives the share's payout), each account is funded on its own, and each new position or
+share gets fresh accounts. An account that already did one position ties it to the next. The
+app warns before a step that would break one of these.
+
 ## The cycle
 
 The app has three tabs. **Pool** shows what everyone can see. **Borrow** holds your
@@ -105,6 +111,10 @@ else's collateral or loans.
 - **What stays visible:** the collateral is locked from A and the repayment paid from B, the loan and its
   repayment are linked by their shared tag, and the timing of your steps. With few users in the
   pool, timing narrows things down; the anonymity set grows with every locked collateral.
+- **Timing:** before a borrow, an unlock or a withdrawal, the card says how many steps of the same
+  kind happened since yours (other collateral, other repayments, other shares). With few in
+  between, an observer can pair your two steps by their time. Waiting until more have happened
+  hides them better; the app does not stop you.
 
 ## Your note
 
