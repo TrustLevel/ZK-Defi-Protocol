@@ -8,9 +8,8 @@ import { MeshTxBuilder } from "@meshsdk/core";
 import * as ff from "ffjavascript";
 import { compressProof } from "@zk-defi/protocol/crypto";
 import { buildBorrow, buildUnlock, buildWithdrawLiquidity } from "@zk-defi/protocol/tx";
-import { RelayError } from "./relayer.mjs";
+import { RelayError, classifyBuildError, SPENT_INPUT } from "./relayer.mjs";
 
-const SPENT_INPUT = /BadInputsUTxO|All inputs are spent|UnknownUtxo|ValueNotConservedUTxO/i;
 
 export async function createTxRunner({ provider, S, deployment, wallet, settleMs = 20_000, pollMs = 5_000 }) {
   const address = await wallet.getChangeAddress();
@@ -35,8 +34,7 @@ export async function createTxRunner({ provider, S, deployment, wallet, settleMs
     try {
       unsigned = await build(new MeshTxBuilder({ fetcher: provider, evaluator: provider }), payer);
     } catch (e) {
-      if (SPENT_INPUT.test(String(e?.message ?? e))) throw new RelayError(409, "pool_moved", "the pool moved while building");
-      throw new RelayError(422, "evaluation_failed", `the transaction does not validate: ${String(e?.message ?? e).slice(0, 300)}`);
+      throw classifyBuildError(e);
     }
     let txHash;
     try {

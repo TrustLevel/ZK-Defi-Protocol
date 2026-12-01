@@ -124,6 +124,30 @@ test("borrow: builds again when the pool moved, as long as the root holds", asyn
   assert.equal(tries, 3);
 });
 
+// Right after a pool transaction is confirmed, Blockfrost's evaluator can lack
+// the new pool UTxO and fails every script with no reason (seen live on the M4
+// ADA pool). That is not a refusal: try again after a pause.
+test("borrow: tries again while the evaluator lags the chain", async () => {
+  const r = runner();
+  let tries = 0;
+  r.borrow = async () => {
+    if (++tries < 2) throw Object.assign(new Error("lag"), { code: "evaluator_lag" });
+    return { txHash: "b3" };
+  };
+  const relayer = createRelayer({ chain: chainWith(datum), runner: r, vkeys, retryMs: 0 });
+  assert.deepEqual(await relayer.borrow({ ...borrowProof, recipient: B }), { txHash: "b3" });
+  assert.equal(tries, 2);
+});
+
+test("an evaluation that names no failing script is evaluator lag, one that names one is a refusal", async () => {
+  const { classifyBuildError } = await import("../src/relayer.mjs");
+  const lag = classifyBuildError(new Error('Tx evaluation failed: "{\\"result\\":{\\"EvaluationFailure\\":{\\"ScriptFailures\\":{}}}}"'));
+  assert.equal(lag.code, "evaluator_lag");
+  const refused = classifyBuildError(new Error('Tx evaluation failed: "{\\"EvaluationFailure\\":{\\"ScriptFailures\\":{\\"spend:0\\":[]}}}"'));
+  assert.equal(refused.code, "evaluation_failed");
+  assert.equal(classifyBuildError(new Error("BadInputsUTxO")).code, "pool_moved");
+});
+
 test("unlock: pays the deposit's own unlock_to", async () => {
   const r = runner();
   const out = await createRelayer({ chain: chainWith(datum), runner: r, vkeys }).unlock({ ...settleProof, deposit: deposit.input });
