@@ -5,13 +5,15 @@ import { computeNullifier, computeRepayNullifier, computeLenderNullifier } from 
 
 export const STEPS = ["deposited", "borrowed", "repaid", "unlocked"];
 
-// state: getState() result; depositSpent: whether the deposit UTxO is gone
+// state: getState() result; depositSpent: whether the deposit UTxO is gone.
+// A deposit that never backed a loan can leave as "reclaimed" instead.
 export function positionOf(note, state, { depositSpent }) {
-  const { datum } = state.pool;
   const deposited = state.leaves.commitments.includes(note.commitment);
   if (!deposited) return note.deposit ? "pending" : "new";
+  const N = computeNullifier(note.secret);
+  if (state.sets.reclaimedLoans.includes(N)) return "reclaimed";
   if (state.leaves.repaid.includes(computeRepayNullifier(note.secret))) return depositSpent ? "unlocked" : "repaid";
-  if (datum.used_nullifiers.includes(computeNullifier(note.secret))) return "borrowed";
+  if (state.sets.usedLoans.includes(N)) return "borrowed";
   return "deposited";
 }
 
@@ -51,13 +53,13 @@ export const SMALL_LENDER_SET = 5;
 // then new → pending (added, not yet indexed) → held → withdrawn.
 export function lenderStatusOf(note, state) {
   if (!state) return "loading";
-  if (state.pool.datum.lender_nullifiers.includes(computeLenderNullifier(note.secret))) return "withdrawn";
+  if (state.sets.withdrawnNotes.includes(computeLenderNullifier(note.secret))) return "withdrawn";
   if (state.leaves.lenders.includes(note.commitment)) return "held";
   return note.added ? "pending" : "new";
 }
 
 // Shares still in the pool: the notes a withdrawal hides among.
-export const sharesInPool = (state) => state.leaves.lenders.length - state.pool.datum.lender_nullifiers.length;
+export const sharesInPool = (state) => state.leaves.lenders.length - state.sets.withdrawnNotes.length;
 
 // What a withdrawal would reveal. keyHashes: payment key hashes of the payout account.
 export function withdrawWarnings(note, state, { keyHashes }) {

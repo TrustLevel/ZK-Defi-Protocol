@@ -8,10 +8,14 @@ const note = createNote({ network: "preprod", policyId: "e59c", depositKeyHashes
 const C = note.commitment;
 const N = computeNullifier(note.secret);
 const R = computeRepayNullifier(note.secret);
-const empty = { pool: { datum: { used_nullifiers: [], open_loans: [] } }, leaves: { commitments: [], repaid: [] } };
+const empty = {
+  pool: { datum: {} }, leaves: { commitments: [], repaid: [] },
+  sets: { openLoans: [], usedLoans: [], reclaimedLoans: [], withdrawnNotes: [] },
+};
 const withLeaves = (patch) => ({
-  pool: { datum: { ...empty.pool.datum, ...patch.datum } },
+  pool: empty.pool,
   leaves: { ...empty.leaves, ...patch.leaves },
+  sets: { ...empty.sets, ...patch.sets },
 });
 
 test("a note is a fresh secret whose commitment is its tagged collateral leaf", () => {
@@ -35,11 +39,18 @@ test("position follows the chain: new → deposited → borrowed → repaid → 
   assert.equal(positionOf(note, empty, { depositSpent: false }), "new");
   const deposited = withLeaves({ leaves: { commitments: [5n, C] } });
   assert.equal(positionOf(note, deposited, { depositSpent: false }), "deposited");
-  const borrowed = withLeaves({ leaves: { commitments: [C] }, datum: { used_nullifiers: [N], open_loans: [N] } });
+  const borrowed = withLeaves({ leaves: { commitments: [C] }, sets: { usedLoans: [N], openLoans: [N] } });
   assert.equal(positionOf(note, borrowed, { depositSpent: false }), "borrowed");
-  const repaid = withLeaves({ leaves: { commitments: [C], repaid: [R] }, datum: { used_nullifiers: [N] } });
+  const repaid = withLeaves({ leaves: { commitments: [C], repaid: [R] }, sets: { usedLoans: [N] } });
   assert.equal(positionOf(note, repaid, { depositSpent: false }), "repaid");
   assert.equal(positionOf(note, repaid, { depositSpent: true }), "unlocked");
+});
+
+test("collateral that never backed a loan can be reclaimed, and then it is gone", () => {
+  // the pool records N as reclaimed (it is in the used set too)
+  const reclaimed = withLeaves({ leaves: { commitments: [C] }, sets: { usedLoans: [N], reclaimedLoans: [N] } });
+  assert.equal(positionOf(note, reclaimed, { depositSpent: true }), "reclaimed");
+  assert.equal(positionOf(note, reclaimed, { depositSpent: false }), "reclaimed");
 });
 
 test("a deposit submitted but not yet indexed is pending", () => {

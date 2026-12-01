@@ -1,7 +1,9 @@
 // Client for the M4 backend. Everything it sends or receives is public chain
 // data or a proof; notes and secrets never leave the browser.
 
-const INT_LISTS = ["open_loans", "used_nullifiers", "lender_nullifiers"];
+// Pool datum fields that are not integers: the nullifier set roots (hex) and the assets.
+const HEX = ["loans", "withdrawn"];
+const SET_LISTS = ["openLoans", "usedLoans", "reclaimedLoans", "withdrawnNotes"];
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -30,18 +32,22 @@ async function call(method, path, body) {
   throw new ApiError(503, "indexing", "The backend is still catching up with the chain.");
 }
 
-// Pool and the three trees with integers as BigInt.
-export async function getState() {
-  const s = await call("GET", "/api/state");
-  const datum = Object.fromEntries(
-    Object.entries(s.pool.datum).map(([k, v]) => [k, INT_LISTS.includes(k) ? v.map(BigInt) : BigInt(v)]),
-  );
+// The backend's state JSON with integers as BigInt: the pool datum, the three
+// trees' leaves and the nullifier sets.
+export function parseState(s) {
+  const datum = Object.fromEntries(Object.entries(s.pool.datum).map(([k, v]) => {
+    if (HEX.includes(k) || k === "loan_asset") return [k, v];
+    if (k === "collateral_assets") return [k, v.map((c) => ({ ...c, denomination: BigInt(c.denomination) }))];
+    return [k, BigInt(v)];
+  }));
   return {
     deployment: s.deployment,
     pool: { utxo: s.pool.utxo, datum },
     leaves: {
       commitments: s.leaves.commitments.map(BigInt), repaid: s.leaves.repaid.map(BigInt), lenders: s.leaves.lenders.map(BigInt),
     },
+    // open, used (borrowed or reclaimed) and reclaimed loan nullifiers; withdrawn shares
+    sets: Object.fromEntries(SET_LISTS.map((k) => [k, s.sets[k].map(BigInt)])),
     // unspent deposits as "txHash#index"
     deposits: new Set(s.deposits),
     // recent protocol transactions as the chain shows them (newest first)
@@ -49,6 +55,10 @@ export async function getState() {
     indexedAt: s.indexedAt,
   };
 }
+export const getState = async () => parseState(await call("GET", "/api/state"));
+
+// The loans-set proof for a repay or a reclaim (the backend computes it).
+export const loansProof = (kind, nullifier) => call("POST", "/api/loans-proof", { kind, nullifier: nullifier.toString() });
 
 // What Mesh's transaction builder asks the chain for, answered by the backend.
 export const fetcher = {

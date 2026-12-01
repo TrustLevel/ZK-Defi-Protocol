@@ -12,7 +12,7 @@ const note = createLenderNote({ network: "preprod", policyId: "e59c", addKeyHash
 const L = note.commitment;
 const W = computeLenderNullifier(note.secret);
 const state = (lenders, spent = [], deposits = new Set()) => ({
-  pool: { datum: { lender_nullifiers: spent } }, leaves: { commitments: [], repaid: [], lenders }, deposits,
+  pool: { datum: {} }, sets: { withdrawnNotes: spent }, leaves: { commitments: [], repaid: [], lenders }, deposits,
 });
 
 test("a lender note is a fresh secret whose commitment is a lender leaf", () => {
