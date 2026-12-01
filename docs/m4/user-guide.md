@@ -83,6 +83,20 @@ The proof says "my repayment marker is in the list of repaid loans" without sayi
 one, so the unlock cannot be tied to your loan. The 20 ADA go to the account that locked
 the collateral, as fixed when it was locked.
 
+### Reclaim instead (back to account A, no loan)
+
+Locked collateral but no loan needed after all? On the position card, **Reclaim the
+collateral** instead of borrowing.
+
+1. Connect **account A**, the account that locked the collateral. The app warns you if another
+   account is connected: that account pays the fee and would be linked to your collateral.
+2. **Reclaim 20 ADA** and sign.
+
+The proof says "this collateral is mine" and reveals its loan tag. The pool records that tag,
+so no loan can ever be taken against this collateral, and the 20 ADA go back to account A.
+The chain learns that this collateral never backed a loan. It learns nothing about anyone
+else's collateral or loans.
+
 ## Check the privacy yourself
 
 - **Pool tab:** your collateral is one square in the anonymity set. Nothing marks it as yours.
@@ -142,5 +156,6 @@ switch, lists everything your browser sent, and links the public totals.
 | "Your wallet switched to …" | You changed the account in the wallet. Check it is the right one for this step and press the button again. |
 | "Someone else used the pool at the same moment" | Nothing to do: the app proves again on the new state. |
 | "The pool's free liquidity does not cover a share" | Most of the pool is lent out. Wait for repayments, then withdraw. |
+| "The pool has no free liquidity for a loan right now" | All of the pool is lent out. Wait for lenders or repayments, or reclaim the collateral if you no longer need the loan. |
 | "Reading this position from the chain…" for long | The backend is catching up with the chain; wait a minute. |
 | The wallet does not open | Open the wallet extension yourself; the request may be waiting there. |

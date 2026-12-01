@@ -9,11 +9,13 @@ interest it earned back, as privately as borrowers borrow. §1 is parked (see th
 
 ---
 
-## 1. Take back collateral that never backed a loan (parked)
+## 1. Take back collateral that never backed a loan
 
-> **Parked.** Collateral that never backed a loan is already reachable through borrow →
-> immediate repay → unlock (cost: 0.5 ADA interest). The design below is kept for reference;
-> it is not part of the protocol update.
+> **Built as the M4 protocol update** (`docs/MILESTONE4.md` §7, "Reclaiming collateral that
+> never backed a loan"). One difference to the draft below: the pool, not the collateral
+> validator, verifies the reclaim proof, against the commitment of the one collateral input
+> spent, and the collateral validator requires the pool to be spent under that redeemer. The
+> loan nullifier enters the loans set (a Merkle Patricia Forestry root) as *reclaimed*.
 
 ### What must hold
 

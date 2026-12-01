@@ -4,7 +4,7 @@
 what worked, what was unclear and what they missed. The milestone claims: *a simple web UI
 lets users request loans, verify collateral and repay with zk-SNARK proofs, privately,
 with understandable documentation and tooltips.* Your answers also decide the protocol
-update that follows the test (Part F).
+update that follows the test (Part H).
 
 **How to use:** Copy this file to `MILESTONE4-TESTER-FEEDBACK-<yourname>.md`, fill every
 section, and return it. You need a browser wallet and about 55 test ADA. Read
@@ -83,7 +83,27 @@ private window or another browser and **Import note**.
 
 ---
 
-## Part E — Lending: buy and withdraw a share (~15 min)
+## Part E — Reclaim collateral without a loan (~10 min)
+
+Start a new position and lock its collateral from **account A**. Do not borrow. On the card,
+choose **Reclaim the collateral** and reclaim it with account A (see "Reclaim instead" in the
+user guide). Optional: connect another account first and note whether the app warns you.
+
+| Step | Tx hash | Worked first time? (Y/N) | Notes |
+|---|---|---|---|
+| Lock collateral (A) | | | |
+| Reclaim (A) | | | |
+
+- **Reclaim transaction on cardanoscan:** which addresses appear? Did the 20 ADA come back to
+  account A? (Y/N + what you saw):
+- Can you tell from the reclaim anything about other collateral or loans in the pool? (Y/N + why):
+- Was it clear that the reclaim shows this collateral never backed a loan? (1=unclear … 5=very clear):
+- Did the warning appear when another account was connected? (Y/N / not tried):
+- **E. Notes:**
+
+---
+
+## Part F — Lending: buy and withdraw a share (~15 min)
 
 Lend tab. Buy one share from **account A**, then withdraw it to **account B** (see "Lending" in
 the user guide). If a loan was repaid in between, the share price has gone up.
@@ -97,11 +117,11 @@ the user guide). If a loan was repaid in between, the share price has gone up.
   purchase it belongs to? (Y/N + why):
 - Was it clear what a share is and how its price grows? (1=unclear … 5=very clear):
 - Was it clear when a share can be withdrawn (free liquidity)? (Y/N):
-- **E. Notes:**
+- **F. Notes:**
 
 ---
 
-## Part F — Tooltips and documentation (~10 min)
+## Part G — Tooltips and documentation (~10 min)
 
 Hover or tap the underlined words. Rate how clear each explanation is (1=unclear … 5=clear):
 
@@ -117,29 +137,29 @@ Hover or tap the underlined words. Rate how clear each explanation is (1=unclear
 | Fixed amounts | | |
 | Relayer | | |
 | Account A / Account B | | |
+| Reclaim | | |
 | Script collateral (if you saw it) | | |
 | Proof | | |
 
 - User guide (`docs/m4/user-guide.md`) clarity (1=unclear … 5=very clear):
 - Footer "usage counts": did what your browser sent match what the app says it counts? (Y/N):
 - Terms or steps that need an explanation and have none:
-- **F. Notes:**
+- **G. Notes:**
 
 ---
 
-## Part G — What did you expect and could not do?
+## Part H — What did you expect and could not do?
 
 Everything you list here goes into the protocol update list.
 
 - Was there anything you wanted to do and could not? (free text):
-- Collateral comes back only through borrow → repay → unlock. Taking it back without a loan
-  works by borrowing and repaying right away (costs the 0.5 ADA interest). Is that acceptable,
-  or would you want a direct way? (1=fine as is … 5=need a direct way):
+- Collateral that never backed a loan comes back through **Reclaim** (Part E) instead of a loan
+  and its repayment. Is that the way you would want it? (1=not needed … 5=exactly what I need):
 - Anything else you would change first?
 
 ---
 
-## Part H — Assessment
+## Part I — Assessment
 
 - Could you take a private loan and repay it **without revealing which collateral backed it**?
   (Y/N + why):

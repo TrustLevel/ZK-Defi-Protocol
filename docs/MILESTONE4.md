@@ -216,53 +216,49 @@ able to do and could not.
 The protocol update collects every finding from the test round and from our own review,
 with equal weight. Each block states how the protocol behaves, what for, and where it is
 shown. Every change goes through adversarial validator tests in the M3 style before it
-ships. Design detail: `docs/m4/withdraw-design.md` §2.
+ships.
 
-### Private lending: pool shares in and out
+### Reclaiming collateral that never backed a loan
 
-- **How it works.** A lender note is one pool share. Adding liquidity pays exactly the
-  current share price and appends the note's leaf to the pool's lender tree
-  (`lender_root`) with the append proof. Withdrawing proves in zero knowledge that the
-  note is in the lender tree (`lender_withdraw` circuit), reveals a one-time withdraw
-  nullifier, and pays the current share price to the key the proof is bound to: account B,
-  through the relayer. Share value = pool lovelace − reserve + outstanding loans, so the
-  interest from every repayment raises the price of every share at once. Payouts come from
-  free liquidity only; while loans are out, lenders wait for repayments. Loans have no
-  deadline, a design decision for privacy: no loan carries a timestamp or a write-off, so
-  all loans stay indistinguishable. A loan that is never repaid is therefore missing for
-  the lenders who withdraw last.
-- **What for.** Lenders get their liquidity and its interest back, and nobody can link a
-  withdrawal to the liquidity deposit it belongs to, see where it went, or tell how long a
-  lender stayed and what they earned. Every share bought against the same pool state costs
-  the same, and every share withdrawn against the same pool state pays the same, so amounts
-  carry no fingerprint.
-- **Where.** Commits `7673d35` (circuit), `c641e74` (on-chain verification), `a48ed7b`
-  (tests), `bf8ca12` (validator), `c3a4fdc`/`13c9332` (protocol module), `d2a8407` (CLI),
-  `a294f68` (golden tests on the Preprod cycle). Tests: `circuits/tests/lender-withdraw.test.mjs`,
-  `contracts/lib/lender_onchain_test.ak`, `contracts/validators/tests/lender_test.ak`,
-  `packages/protocol/test/lender.test.mjs`, `packages/protocol/test/plutus.test.mjs`.
-  Preprod, pool `packages/protocol/deployments/preprod-m4-lend.json` (lender key parked
-  `a5d6c715…`, pool initialised `f96703ed…`): two shares at 10 ADA (`869599d8…`,
-  `c07238ca…`), collateral `8f369d4b…`, borrow `2571b27c…`, repay `6638066e…` (share price
-  10 → 10.25 ADA), a third share at 10.25 ADA (`1f134c4b…`), one share withdrawn to
-  account B through the relayer for 10.25 ADA (`277bc0a9…`; the lender's wallet does not
-  appear in it), unlock `e67177ce…`.
-
-### Loans paid from free liquidity
-
-- **How it works.** A loan is paid if it fits into the free liquidity: the lovelace in the
-  pool UTxO above the fixed reserve. Lender withdrawals use the same rule.
-- **What for.** Lent-out lovelace has already left the pool UTxO; subtracting outstanding
-  loans from it a second time would let the pool lend only about half of its liquidity.
-- **Where.** Commit `bf8ca12`; test `borrow_lends_more_than_half_the_liquidity` in
-  `contracts/validators/tests/lender_test.ak`. Preprod: borrow `2571b27c…` on the
-  lender-side pool.
-
-### Collateral that never backed a loan
-
-Collateral is returned through borrow → repay → unlock. Collateral that never backed a loan
-is reclaimed the same way, with an immediate repayment (cost: one loan's interest), so the
-protocol needs no separate path for it.
+- **How it works.** A reclaim spends the pool and exactly one collateral UTxO in one
+  transaction. A small zero-knowledge proof (`reclaim_proof` circuit, public signals
+  `[commitment, loan_nullifier, external_nullifier]`) shows that the secret behind the
+  spent collateral's commitment also yields its loan nullifier N. The pool verifies the
+  proof against that commitment and inserts N into its `loans` set as *reclaimed*. The
+  insert succeeds only while N is absent, so it shows on-chain that no loan was ever taken
+  against this collateral, and it blocks every later borrow and repay with the same secret
+  (its leaf stays in the commitment tree). The collateral validator releases the deposit
+  only while the pool is spent under this redeemer, and pays all of it to the deposit's
+  `unlock_to`, tagged with the spent UTxO as in an unlock.
+- **What for.** A depositor who does not need the loan gets the collateral back directly:
+  no free liquidity in the pool is needed, no interest is paid, and there is one
+  transaction instead of three. The chain learns that this collateral never backed a loan.
+  N was never public before and can never appear later, so it matches no loan, and nothing
+  is revealed about any other collateral. Account A signs, because the collateral is
+  linked to A anyway; the app warns when another account would pay the fee.
+- **Binding.** The proof is checked against the commitment of the one collateral input,
+  so a loan nullifier seen in someone's pending borrow cannot be retired by a third party
+  to lock that collateral; a reclaim with a second collateral input is refused.
+- **Where.** Circuit `circuits/reclaim_proof.circom` with tests
+  `circuits/tests/reclaim.test.mjs`; validators `contracts/validators/v5/lending_pool_v5.ak`
+  (`ReclaimCollateral`) and `collateral_v5.ak` (`ReclaimDeposit`); adversarial tests
+  `contracts/validators/tests/reclaim_test.ak` (reclaim after borrow or repay, borrow after
+  reclaim, another deposit's proof, a foreign nullifier, no or two collateral inputs, pool
+  funds taken, datum tampering, payout to another address, short or mis-tagged payout,
+  pool spent under another redeemer, key at another reference) and real on-chain proofs in
+  `contracts/lib/reclaim_onchain_test.ak`; protocol module `packages/protocol` (redeemers,
+  loans set, `buildReclaim`; `test/reclaim.test.mjs`), command line client
+  `offchain/cli/m4/run.mjs reclaim`, web app (position card, *Reclaim*).
+- **Preprod.** Pool `packages/protocol/deployments/preprod-m4-ada.json` (initialised
+  `cf1b4d53…`; the five M3 keys, reclaim key parked in `b57bbd37…`). Cycle with one
+  address per role: share `5fa9bba8…`, collateral `06c2d2e8…` and `06cd2f0f…`, **reclaim
+  of the first `5e284a7c…`** (20 ADA back to its return address, fee 0.64 ADA); a borrow
+  with the reclaimed note and a reclaim after a borrow were refused; borrow `34559203…`,
+  repay `116f6288…`, unlock `c8063422…`, share payout `3f150086…`. Golden tests on this
+  cycle: `packages/protocol/test/cycles.test.mjs`.
+- **From the feedback.** The tester report on the M3 stand named "no withdrawal without a
+  loan" among the protocol's limits; the M4 feedback form asks testers to reclaim
+  collateral themselves (Part E) and to rate the path (Part H).
 
 ## 8. Documentation, tooltips, video
 
