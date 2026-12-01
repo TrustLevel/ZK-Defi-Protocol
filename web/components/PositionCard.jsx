@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { deserializeAddress } from "@meshsdk/core";
 import * as flow from "../lib/flow";
-import { downloadNote, saveNote, removeNote } from "../lib/notes";
+import { downloadNote, removeNote, updateNote, recordStep, stepTxOf } from "../lib/notes";
 import { STEPS, linkageWarnings } from "../lib/position";
 import { shortAddress, ensureSameAccount } from "../lib/wallet";
 import { eventsOf, track } from "../lib/analytics";
 import Progress from "./Progress";
 import Lenses from "./Lenses";
 import Term from "./Term";
+import NoteHistory, { AccountRole } from "./NoteHistory";
 
 const LABEL = { deposited: "Collateral locked", borrowed: "Borrowed", repaid: "Repaid", unlocked: "Unlocked" };
 
@@ -44,8 +45,9 @@ export default function PositionCard({ note, status, state, account, onAccount, 
   const [recipient, setRecipient] = useState("");
   const [reclaiming, setReclaiming] = useState(false);
 
-  // signed: the step is signed by the connected account (deposit, repay)
-  async function run(name, step, { signed = false } = {}) {
+  // signed: the connected account signs the step. keyHashes: the account that
+  // signed or receives it, for this note's history (kept in this browser only).
+  async function run(name, step, { signed = false, keyHashes = [] } = {}) {
     setBusy(true);
     setError(null);
     setEvents([]);
@@ -55,12 +57,14 @@ export default function PositionCard({ note, status, state, account, onAccount, 
       if (signed) await ensureSameAccount(account);
       await step(on);
       track(eventsOf(name, seen));
-      onChange();
     } catch (e) {
       if (e?.name === "AccountChanged") onAccount?.(e.account);
       track(eventsOf(name, seen, e));
       setError(e?.info || e?.message || String(e));
     } finally {
+      // a step that reached the chain is in the history, even if waiting for it failed
+      updateNote(note.id, (n) => recordStep(n, { step: name, txHash: stepTxOf(seen), keyHashes }));
+      onChange();
       setBusy(false);
     }
   }
@@ -74,7 +78,10 @@ export default function PositionCard({ note, status, state, account, onAccount, 
   return (
     <article className="space-y-4 rounded-lg border border-line bg-surface p-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-mono text-sm">Position {note.id}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-sm">Position {note.id}</span>
+          <AccountRole note={note} account={account} />
+        </div>
         <Stepper status={status} />
       </header>
 
@@ -104,9 +111,9 @@ export default function PositionCard({ note, status, state, account, onAccount, 
             <button disabled={!backedUp || !account || busy}
               className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
               onClick={() => run("deposit", (on) => flow.deposit(on, account, note, (dep) => {
-                saveNote({ ...note, deposit: dep, depositKeyHashes: account.keyHashes });
+                updateNote(note.id, (n) => ({ ...n, deposit: dep, depositKeyHashes: account.keyHashes }));
                 onChange();
-              }), { signed: true })}>
+              }), { signed: true, keyHashes: account.keyHashes })}>
               Lock 20 ADA collateral{account ? ` from ${shortAddress(account.address)}` : ""}
             </button>
             {!busy && <button className="text-sm text-muted underline" onClick={() => { removeNote(note.id); onChange(); }}>Discard</button>}
@@ -128,7 +135,7 @@ export default function PositionCard({ note, status, state, account, onAccount, 
           {reclaimWarnings.map((w) => <Warning key={w.code}>{w.text}</Warning>)}
           <div className="flex flex-wrap items-center gap-3">
             <button disabled={!account || busy} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
-              onClick={() => run("reclaim", (on) => flow.reclaim(on, account, note), { signed: true })}>
+              onClick={() => run("reclaim", (on) => flow.reclaim(on, account, note), { signed: true, keyHashes: account.keyHashes })}>
               Reclaim 20 ADA{account ? ` with ${shortAddress(account.address)}` : ""}
             </button>
             {!busy && <button className="text-sm text-muted underline" onClick={() => setReclaiming(false)}>Back to borrowing</button>}
@@ -153,7 +160,7 @@ export default function PositionCard({ note, status, state, account, onAccount, 
           {recipient && !recipientPkh && <Warning>This is not a wallet address.</Warning>}
           {recipientWarnings.map((w) => <Warning key={w.code}>{w.text}</Warning>)}
           <button disabled={!recipientPkh || busy} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
-            onClick={() => run("borrow", (on) => flow.borrow(on, note, recipient))}>
+            onClick={() => run("borrow", (on) => flow.borrow(on, note, recipient), { keyHashes: [recipientPkh] })}>
             Borrow 10 ADA
           </button>
           {!busy && (
@@ -171,7 +178,7 @@ export default function PositionCard({ note, status, state, account, onAccount, 
           </p>
           {accountWarnings.map((w) => <Warning key={w.code}>{w.text}</Warning>)}
           <button disabled={!account || busy} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
-            onClick={() => run("repay", (on) => flow.repay(on, account, note), { signed: true })}>
+            onClick={() => run("repay", (on) => flow.repay(on, account, note), { signed: true, keyHashes: account.keyHashes })}>
             Repay 10.5 ADA{account ? ` from ${shortAddress(account.address)}` : ""}
           </button>
         </div>
@@ -195,6 +202,7 @@ export default function PositionCard({ note, status, state, account, onAccount, 
       {status === "reclaimed" && <p className="text-sm text-muted">Done. The collateral is back in account A; it never backed a loan.</p>}
 
       {events.length > 0 && <Progress events={events} />}
+      <NoteHistory note={note} />
       {error && <Warning>{error}</Warning>}
     </article>
   );

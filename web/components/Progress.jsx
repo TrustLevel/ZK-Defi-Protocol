@@ -3,7 +3,10 @@
 import Term from "./Term";
 
 // Progress of a running step, from the events lib/flow.js reports.
-const PROOF_NAME = { append: "append proof", borrow: "borrow proof", repay: "repay proof", settlement: "settlement proof" };
+const PROOF_NAME = {
+  append: "append proof", borrow: "borrow proof", repay: "repay proof", settlement: "settlement proof",
+  lender: "withdraw proof", reclaim: "reclaim proof",
+};
 
 function line(e) {
   switch (e.type) {

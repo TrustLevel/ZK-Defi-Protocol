@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getState } from "../lib/api";
 import { deployment } from "../lib/flow";
-import { createNote, loadNotes, saveNote, parseNote } from "../lib/notes";
+import { createNote, loadNotes, saveNote, parseNote, roleOf } from "../lib/notes";
 import { statusOf } from "../lib/position";
 import PositionCard from "./PositionCard";
 import { track } from "../lib/analytics";
@@ -14,6 +14,8 @@ export default function BorrowView({ account, onAccount }) {
   const [notes, setNotes] = useState([]);
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
+  // Show only what the connected account took part in (from the notes alone).
+  const [onlyMine, setOnlyMine] = useState(false);
 
   const refresh = useCallback(async () => {
     setNotes(loadNotes(deployment.policyId));
@@ -58,10 +60,15 @@ export default function BorrowView({ account, onAccount }) {
           <input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && importNote(e.target.files[0])} />
         </label>
         <span className="text-xs text-muted">Notes stay in this browser. Nothing about them is sent to the server.</span>
+        {account && (
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Only positions of the connected account
+          </label>
+        )}
       </div>
       {error && <p className="text-sm text-warn">{error}</p>}
       {notes.length === 0 && <p className="text-sm text-muted">No positions yet. Start one with “New position”.</p>}
-      {[...notes].reverse().map((n) => (
+      {[...notes].filter((n) => !onlyMine || !account || roleOf(n, account.keyHashes)).reverse().map((n) => (
         <PositionCard key={n.id} note={n} status={statusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />
       ))}
     </section>

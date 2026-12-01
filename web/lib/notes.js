@@ -3,7 +3,9 @@
 // against it and, after repaying, unlock it. A lender note (kind "lender") is one
 // pool share: whoever holds it can withdraw the share. Whoever loses a note loses
 // what it stands for. Notes are kept in this browser (localStorage) and exported
-// as a file; they are never sent to the backend.
+// as a file; they are never sent to the backend. A note also keeps its own
+// history: the steps done for it in this browser, with their transaction and the
+// account role that did or received them. It travels with the note file.
 import { computeCommitment, computeLenderCommitment } from "@zk-defi/protocol/crypto";
 
 const VERSION = 1;
@@ -62,6 +64,46 @@ export function parseNote(text) {
   return note;
 }
 
+// ── history ──────────────────────────────────────────────────────────────────
+// The account role of each step: A locks the collateral, buys a share, gets the
+// collateral back (unlock, reclaim); B receives the loan, repays it and receives
+// a withdrawn share.
+export const STEP_ROLE = {
+  deposit: "A", borrow: "B", repay: "B", unlock: "A", reclaim: "A", liquidity: "A", withdraw: "B",
+};
+
+// The note with one more step, if the step reached the chain (has a transaction).
+// keyHashes: payment key hashes of the account that signed or received the step.
+export function recordStep(note, { step, txHash, keyHashes = [], at = new Date().toISOString() }) {
+  if (!txHash) return note;
+  return { ...note, history: [...(note.history ?? []), { step, role: STEP_ROLE[step], txHash, at, keyHashes }] };
+}
+
+// The transaction of a step from its progress events (lib/flow.js). A payment
+// that only creates script collateral comes first and is not the step's.
+export function stepTxOf(events) {
+  let afterCollateral = false;
+  let tx = null;
+  for (const e of events) {
+    if (e.type === "collateral") afterCollateral = true;
+    else if (e.type === "submitted") {
+      if (afterCollateral) afterCollateral = false;
+      else tx = e.txHash;
+    }
+  }
+  return tx;
+}
+
+// The role ("A", "B" or null) the account with these key hashes has in this note:
+// A from the account that locked the collateral or bought the share, B from a
+// step it received or paid.
+export function roleOf(note, keyHashes) {
+  const has = (list) => keyHashes.some((k) => (list ?? []).includes(k));
+  if (has(note.depositKeyHashes) || has(note.addKeyHashes)) return "A";
+  if ((note.history ?? []).some((h) => h.role === "B" && has(h.keyHashes))) return "B";
+  return null;
+}
+
 // ── storage in this browser ──────────────────────────────────────────────────
 const KEY = "zk-lending.notes";
 
@@ -78,6 +120,11 @@ export function loadNotes(policyId, kind = "collateral") {
 export function saveNote(note) {
   const others = readAll().filter((n) => n.id !== note.id);
   localStorage.setItem(KEY, JSON.stringify([...others, note].map(serializeNote)));
+}
+// Change the stored note (its latest version, not a copy a card still holds).
+export function updateNote(id, change) {
+  const current = readAll().find((n) => n.id === id);
+  if (current) saveNote(change(current));
 }
 export function removeNote(id) {
   localStorage.setItem(KEY, JSON.stringify(readAll().filter((n) => n.id !== id).map(serializeNote)));

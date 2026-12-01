@@ -4,12 +4,13 @@ import { useState } from "react";
 import { deserializeAddress } from "@meshsdk/core";
 import { sharePriceUp, sharePriceDown, withdrawableShares, poolBalance } from "@zk-defi/protocol/tx";
 import * as flow from "../lib/flow";
-import { downloadNote, saveNote, removeNote } from "../lib/notes";
+import { downloadNote, removeNote, updateNote, recordStep, stepTxOf } from "../lib/notes";
 import { withdrawWarnings } from "../lib/position";
 import { shortAddress, ensureSameAccount } from "../lib/wallet";
 import { eventsOf, track } from "../lib/analytics";
 import Progress from "./Progress";
 import Term from "./Term";
+import NoteHistory, { AccountRole } from "./NoteHistory";
 
 const ada = (lovelace) => (Number(lovelace) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 });
 // The pool's balance of its loan asset (ADA for the preview pool).
@@ -50,7 +51,9 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
   const [backedUp, setBackedUp] = useState(false);
   const [recipient, setRecipient] = useState("");
 
-  async function run(name, step, { signed = false } = {}) {
+  // signed: the connected account signs the step. keyHashes: the account that
+  // signed or receives it, for this note's history (kept in this browser only).
+  async function run(name, step, { signed = false, keyHashes = [] } = {}) {
     setBusy(true);
     setError(null);
     setEvents([]);
@@ -60,12 +63,14 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
       if (signed) await ensureSameAccount(account);
       await step(on);
       track(eventsOf(name, seen));
-      onChange();
     } catch (e) {
       if (e?.name === "AccountChanged") onAccount?.(e.account);
       track(eventsOf(name, seen, e));
       setError(e?.info || e?.message || String(e));
     } finally {
+      // a step that reached the chain is in the history, even if waiting for it failed
+      updateNote(note.id, (n) => recordStep(n, { step: name, txHash: stepTxOf(seen), keyHashes }));
+      onChange();
       setBusy(false);
     }
   }
@@ -80,7 +85,10 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
   return (
     <article className="space-y-4 rounded-lg border border-line bg-surface p-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-mono text-sm">Share {note.id}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-sm">Share {note.id}</span>
+          <AccountRole note={note} account={account} />
+        </div>
         <div className="text-xs text-muted">{{ new: "Not bought yet", pending: "Buying", held: "In the pool", withdrawn: "Withdrawn", loading: "" }[status]}</div>
       </header>
 
@@ -109,9 +117,9 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
             <button disabled={!backedUp || !account || busy}
               className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
               onClick={() => run("liquidity", (on) => flow.lend(on, account, note, (added) => {
-                saveNote({ ...note, added, addKeyHashes: account.keyHashes });
+                updateNote(note.id, (n) => ({ ...n, added, addKeyHashes: account.keyHashes }));
                 onChange();
-              }), { signed: true })}>
+              }), { signed: true, keyHashes: account.keyHashes })}>
               Buy one share for {ada(sharePriceUp(d, bal))} ADA{account ? ` from ${shortAddress(account.address)}` : ""}
             </button>
             {!busy && <button className="text-sm text-muted underline" onClick={() => { removeNote(note.id); onChange(); }}>Discard</button>}
@@ -140,7 +148,7 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
           {warnings.map((w) => <Warning key={w.code}>{w.text}</Warning>)}
           {!free && <Warning>Right now the pool&apos;s <Term id="freeLiquidity">free liquidity</Term> does not cover a share. It comes back as borrowers repay.</Warning>}
           <button disabled={!recipientPkh || !free || busy} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
-            onClick={() => run("withdraw", (on) => flow.withdraw(on, note, recipient))}>
+            onClick={() => run("withdraw", (on) => flow.withdraw(on, note, recipient), { keyHashes: [recipientPkh] })}>
             Withdraw {ada(sharePriceDown(d, bal))} ADA
           </button>
         </div>
@@ -149,6 +157,7 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
       {status === "withdrawn" && <p className="text-sm text-muted">Done. The share was paid out.</p>}
 
       {events.length > 0 && <Progress events={events} />}
+      <NoteHistory note={note} />
       {error && <Warning>{error}</Warning>}
     </article>
   );

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { sharePriceUp, sharePriceDown, withdrawableShares } from "@zk-defi/protocol/tx";
 import { getState } from "../lib/api";
 import { deployment } from "../lib/flow";
-import { createLenderNote, loadNotes, saveNote, parseNote } from "../lib/notes";
+import { createLenderNote, loadNotes, saveNote, parseNote, roleOf } from "../lib/notes";
 import { lenderStatusOf, sharesInPool } from "../lib/position";
 import { track } from "../lib/analytics";
 import ShareCard, { poolLovelace } from "./ShareCard";
@@ -18,6 +18,8 @@ export default function LendView({ account, onAccount }) {
   const [notes, setNotes] = useState([]);
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
+  // Show only what the connected account took part in (from the notes alone).
+  const [onlyMine, setOnlyMine] = useState(false);
 
   const refresh = useCallback(async () => {
     setNotes(loadNotes(deployment.policyId, "lender"));
@@ -84,10 +86,15 @@ export default function LendView({ account, onAccount }) {
           <input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && importNote(e.target.files[0])} />
         </label>
         <span className="text-xs text-muted">Notes stay in this browser. Nothing about them is sent to the server.</span>
+        {account && (
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Only shares of the connected account
+          </label>
+        )}
       </div>
       {error && <p className="text-sm text-warn">{error}</p>}
       {notes.length === 0 && <p className="text-sm text-muted">No shares yet. Start one with “New share”.</p>}
-      {[...notes].reverse().map((n) => (
+      {[...notes].filter((n) => !onlyMine || !account || roleOf(n, account.keyHashes)).reverse().map((n) => (
         <ShareCard key={n.id} note={n} status={lenderStatusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />
       ))}
     </section>
