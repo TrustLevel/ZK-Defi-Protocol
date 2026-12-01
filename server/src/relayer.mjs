@@ -20,7 +20,7 @@
 import * as snarkjs from "snarkjs";
 import { pkhToInt } from "@zk-defi/protocol/crypto";
 import { paymentKeyHash, decodeDepositDatum, addressFromData } from "@zk-defi/protocol/plutus";
-import { withdrawableShares, poolBalance } from "@zk-defi/protocol/tx";
+import { withdrawableShares, poolBalance, freeLiquidity } from "@zk-defi/protocol/tx";
 
 export class RelayError extends Error {
   constructor(statusCode, code, message) {
@@ -126,6 +126,10 @@ export function createRelayer({
         const { pool: live, sets } = await chain.state({ fresh: true });
         if (live.datum.group_root !== root) throw stale("the deposit set changed; prove again against the new root");
         if (sets.usedLoans.includes(nullifier)) throw new RelayError(409, "used", "this deposit already backed a loan");
+        // The validator pays loans from free liquidity only; say so before building.
+        if (freeLiquidity(live.datum, poolBalance(live)) < live.datum.loan_denomination) {
+          throw new RelayError(409, "no_liquidity", "the pool has no free liquidity for a loan right now; wait for lenders or repayments");
+        }
         quota(recipientPkh);
         const loans = await sets.borrow(nullifier);
         const out = await runner.borrow({

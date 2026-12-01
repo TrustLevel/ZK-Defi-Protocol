@@ -195,6 +195,19 @@ test("withdraw: refuses when the free liquidity does not cover a share", async (
   assert.equal(r.calls.length, 0);
 });
 
+// Seen live on the M4 ADA pool: with only the reserve left, the validator
+// refuses the loan and Blockfrost reports it without naming the reason. The
+// relayer says it before building.
+test("borrow: refuses when the free liquidity does not cover a loan", async () => {
+  const r = runner();
+  await assert.rejects(createRelayer({ chain: chainWith(datum, 10_000_000n + LOAN_DENOMINATION - 1n), runner: r, vkeys })
+    .borrow({ ...borrowProof, recipient: B }), { statusCode: 409, code: "no_liquidity" });
+  assert.equal(r.calls.length, 0);
+  const ok = runner();
+  await createRelayer({ chain: chainWith(datum, 10_000_000n + LOAN_DENOMINATION), runner: ok, vkeys }).borrow({ ...borrowProof, recipient: B });
+  assert.equal(ok.calls.length, 1);
+});
+
 test("withdraw: in a token pool the free liquidity is the loan token, not the pool's ADA", async () => {
   // 31 ADA in the pool UTxO but no loan token: nothing to pay a share with.
   const token = { policy_id: "e1".repeat(28), asset_name: "555344" };
