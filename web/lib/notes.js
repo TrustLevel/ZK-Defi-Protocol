@@ -114,6 +114,10 @@ function readAll() {
     return [];
   }
 }
+// Every note of this pool, both kinds (for checks across positions and shares).
+export function loadAllNotes(policyId) {
+  return readAll().filter((n) => n.policyId === policyId);
+}
 export function loadNotes(policyId, kind = "collateral") {
   return notesOfKind(readAll().filter((n) => n.policyId === policyId), kind);
 }

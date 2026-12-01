@@ -5,7 +5,7 @@ import { deserializeAddress } from "@meshsdk/core";
 import { sharePriceUp, sharePriceDown, withdrawableShares, poolBalance } from "@zk-defi/protocol/tx";
 import * as flow from "../lib/flow";
 import { downloadNote, removeNote, updateNote, recordStep, stepTxOf } from "../lib/notes";
-import { withdrawWarnings } from "../lib/position";
+import { withdrawWarnings, crossPositionWarnings, timingHints } from "../lib/position";
 import { shortAddress, ensureSameAccount } from "../lib/wallet";
 import { eventsOf, track } from "../lib/analytics";
 import Progress from "./Progress";
@@ -43,8 +43,13 @@ function ShareLenses({ note, status }) {
   );
 }
 
+function Hint({ children }) {
+  return <p className="rounded-md border border-line px-3 py-2 text-sm text-muted">{children}</p>;
+}
+
 // One pool share (one lender note): buy it from account A, withdraw it to account B.
-export default function ShareCard({ note, status, state, account, onAccount, onChange }) {
+// allNotes: every note in this browser, to flag an account used elsewhere.
+export default function ShareCard({ note, allNotes = [], status, state, account, onAccount, onChange }) {
   const [events, setEvents] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -81,6 +86,10 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
   const d = state?.pool.datum;
   const warnings = recipientPkh && state ? withdrawWarnings(note, state, { keyHashes: [recipientPkh] }) : [];
   const free = d ? withdrawableShares(d, bal) > 0n : false;
+  // an account with a role in another position or share links both
+  const accountElsewhere = account ? crossPositionWarnings(note, allNotes, { keyHashes: account.keyHashes }) : [];
+  const recipientElsewhere = recipientPkh ? crossPositionWarnings(note, allNotes, { keyHashes: [recipientPkh] }) : [];
+  const timing = state && status === "held" ? timingHints(note, state, "withdraw") : [];
 
   return (
     <article className="space-y-4 rounded-lg border border-line bg-surface p-5">
@@ -113,6 +122,7 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
           <p className="text-sm text-muted">
             Connect <strong><Term id="accountA">account A</Term></strong>. It pays the current <Term id="sharePrice">share price</Term> into the pool.
           </p>
+          {accountElsewhere.map((w) => <Warning key={w.text}>{w.text}</Warning>)}
           <div className="flex gap-2">
             <button disabled={!backedUp || !account || busy}
               className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
@@ -146,6 +156,8 @@ export default function ShareCard({ note, status, state, account, onAccount, onC
           </label>
           {recipient && !recipientPkh && <Warning>This is not a wallet address.</Warning>}
           {warnings.map((w) => <Warning key={w.code}>{w.text}</Warning>)}
+          {recipientElsewhere.map((w) => <Warning key={w.text}>{w.text}</Warning>)}
+          {timing.map((h) => <Hint key={h.code}>{h.text}</Hint>)}
           {!free && <Warning>Right now the pool&apos;s <Term id="freeLiquidity">free liquidity</Term> does not cover a share. It comes back as borrowers repay.</Warning>}
           <button disabled={!recipientPkh || !free || busy} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
             onClick={() => run("withdraw", (on) => flow.withdraw(on, note, recipient), { keyHashes: [recipientPkh] })}>

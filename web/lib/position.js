@@ -2,6 +2,7 @@
 // backend serves all commitments and nullifiers and never learns which one is
 // the user's.
 import { computeNullifier, computeRepayNullifier, computeLenderNullifier } from "@zk-defi/protocol/crypto";
+import { roleOf } from "./notes.js";
 
 export const STEPS = ["deposited", "borrowed", "repaid", "unlocked"];
 
@@ -85,4 +86,49 @@ export function withdrawWarnings(note, state, { keyHashes }) {
     });
   }
   return out;
+}
+
+// ── address separation and timing ────────────────────────────────────────────
+// What a step would link beyond this position, from the notes in this browser:
+// an account that already has a role in another position or share ties both
+// together on-chain. keyHashes: the account that signs or receives the step.
+export function crossPositionWarnings(note, notes, { keyHashes }) {
+  if (!keyHashes?.length) return [];
+  const out = [];
+  for (const other of notes) {
+    if (other.id === note.id) continue;
+    const role = roleOf(other, keyHashes);
+    if (!role) continue;
+    const what = other.kind === "lender" ? `share ${other.id}` : `position ${other.id}`;
+    out.push({
+      code: "account-used-elsewhere",
+      text: `This account is account ${role} of your ${what}. Using it here links both on-chain. Use a fresh account for each group of actions.`,
+    });
+  }
+  return out;
+}
+
+// Below this many later steps of the same kind, a step right after your own can
+// be paired with it by time (MILESTONE3 §5, privacy boundary item 2).
+export const QUIET_AFTER = 3;
+
+// Steps of the same kind on-chain since the one this step follows from, and a
+// hint when there are few: unlock after your repayment, borrow after your
+// collateral, withdraw after your share purchase. Public leaves only.
+export function timingHints(note, state, step) {
+  const pick = {
+    unlock: [state.leaves.repaid, computeRepayNullifier(note.secret), "repayments", "An unlock", "repayment"],
+    borrow: [state.leaves.commitments, note.commitment, "collateral locked", "A borrow", "collateral"],
+    withdraw: [state.leaves.lenders, note.commitment, "shares bought", "A withdrawal", "share purchase"],
+  }[step];
+  if (!pick) return [];
+  const [leaves, leaf, since, action, own] = pick;
+  const index = leaves.indexOf(leaf);
+  if (index < 0) return [];
+  const after = leaves.length - 1 - index;
+  if (after >= QUIET_AFTER) return [];
+  return [{
+    code: "recent-step",
+    text: `Only ${after} other ${since} since yours. ${action} now can be paired with your ${own} by its time. Waiting until more have happened hides it better.`,
+  }];
 }

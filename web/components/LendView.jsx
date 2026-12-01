@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { sharePriceUp, sharePriceDown, withdrawableShares } from "@zk-defi/protocol/tx";
 import { getState } from "../lib/api";
 import { deployment } from "../lib/flow";
-import { createLenderNote, loadNotes, saveNote, parseNote, roleOf } from "../lib/notes";
+import { createLenderNote, loadNotes, loadAllNotes, saveNote, parseNote, roleOf } from "../lib/notes";
 import { lenderStatusOf, sharesInPool } from "../lib/position";
 import { track } from "../lib/analytics";
+import SeparationGuide from "./SeparationGuide";
 import ShareCard, { poolLovelace } from "./ShareCard";
 import Term from "./Term";
 
@@ -16,6 +17,7 @@ const ada = (lovelace) => (Number(lovelace) / 1e6).toLocaleString("en-US", { max
 // derived locally from the public chain data. One note is one share.
 export default function LendView({ account, onAccount }) {
   const [notes, setNotes] = useState([]);
+  const [allNotes, setAllNotes] = useState([]);
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
   // Show only what the connected account took part in (from the notes alone).
@@ -23,6 +25,7 @@ export default function LendView({ account, onAccount }) {
 
   const refresh = useCallback(async () => {
     setNotes(loadNotes(deployment.policyId, "lender"));
+    setAllNotes(loadAllNotes(deployment.policyId));
     try {
       setState(await getState());
       setError(null);
@@ -60,6 +63,7 @@ export default function LendView({ account, onAccount }) {
 
   return (
     <section className="space-y-4">
+      <SeparationGuide open={allNotes.length === 0} />
       <div className="space-y-2 rounded-lg border border-line bg-surface p-5 text-sm">
         <p>
           Lenders provide the ADA that borrowers receive. You lend in <Term id="share">shares</Term>: each share is one note in your browser.
@@ -95,7 +99,7 @@ export default function LendView({ account, onAccount }) {
       {error && <p className="text-sm text-warn">{error}</p>}
       {notes.length === 0 && <p className="text-sm text-muted">No shares yet. Start one with “New share”.</p>}
       {[...notes].filter((n) => !onlyMine || !account || roleOf(n, account.keyHashes)).reverse().map((n) => (
-        <ShareCard key={n.id} note={n} status={lenderStatusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />
+        <ShareCard key={n.id} note={n} allNotes={allNotes} status={lenderStatusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />
       ))}
     </section>
   );

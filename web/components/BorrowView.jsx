@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { getState } from "../lib/api";
 import { deployment } from "../lib/flow";
-import { createNote, loadNotes, saveNote, parseNote, roleOf } from "../lib/notes";
+import { createNote, loadNotes, loadAllNotes, saveNote, parseNote, roleOf } from "../lib/notes";
 import { statusOf } from "../lib/position";
 import PositionCard from "./PositionCard";
 import { track } from "../lib/analytics";
+import SeparationGuide from "./SeparationGuide";
 
 // The user's positions (notes in this browser), each with its state derived
 // locally from the public chain data.
 export default function BorrowView({ account, onAccount }) {
   const [notes, setNotes] = useState([]);
+  const [allNotes, setAllNotes] = useState([]);
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
   // Show only what the connected account took part in (from the notes alone).
@@ -19,6 +21,7 @@ export default function BorrowView({ account, onAccount }) {
 
   const refresh = useCallback(async () => {
     setNotes(loadNotes(deployment.policyId));
+    setAllNotes(loadAllNotes(deployment.policyId));
     try {
       setState(await getState());
       setError(null);
@@ -53,6 +56,7 @@ export default function BorrowView({ account, onAccount }) {
 
   return (
     <section className="space-y-4">
+      <SeparationGuide open={allNotes.length === 0} />
       <div className="flex flex-wrap items-center gap-3">
         <button className="rounded-md bg-accent px-4 py-2 text-sm text-white" onClick={newPosition}>New position</button>
         <label className="cursor-pointer rounded-md border border-line bg-surface px-3 py-2 text-sm hover:bg-canvas">
@@ -69,7 +73,7 @@ export default function BorrowView({ account, onAccount }) {
       {error && <p className="text-sm text-warn">{error}</p>}
       {notes.length === 0 && <p className="text-sm text-muted">No positions yet. Start one with “New position”.</p>}
       {[...notes].filter((n) => !onlyMine || !account || roleOf(n, account.keyHashes)).reverse().map((n) => (
-        <PositionCard key={n.id} note={n} status={statusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />
+        <PositionCard key={n.id} note={n} allNotes={allNotes} status={statusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />
       ))}
     </section>
   );

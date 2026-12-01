@@ -66,6 +66,10 @@ export const GLOSSARY = {
     term: "Reclaim",
     text: "Takes back collateral that never backed a loan, without borrowing first. The proof shows the collateral is yours, and the pool records its loan tag so no loan can be taken against it later. The chain sees that this collateral never backed a loan; it learns nothing about anyone else's. Account A signs and gets the 20 ADA back.",
   },
+  separation: {
+    term: "Address separation",
+    text: "Using different wallet accounts for the two sides of each position: account A locks and gets back the collateral, account B receives and repays the loan, and each is funded on its own. If one account shows up on both sides, or pays the other, the chain links your steps no matter what the proofs hide.",
+  },
   share: {
     term: "Share",
     text: "Lenders lend in shares. One share is one note in your browser and a part of everything the pool owns, including the loans that are out. Because every share is the same, buying and withdrawing amounts do not point to anyone.",
