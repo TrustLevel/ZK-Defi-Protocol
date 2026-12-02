@@ -320,6 +320,31 @@ ships.
   provide guidance on address separation"; the M4 feedback form asks testers whether the
   guidance was clear and whether they followed it (Part C).
 
+### Recovering a position from any note file, and what the counters and lenses show
+
+- **How it works.** A note downloaded before its collateral was locked carries no reference
+  to that collateral. The backend maps each commitment to its still-locked collateral,
+  taken only from the transaction that put the commitment into the pool (an output that
+  merely copies a deposit datum is never offered), and the app uses it for the note's
+  status, unlock and reclaim; importing such a note fills the reference in, and each card
+  offers the note again for download with its history. A crash in the app is counted as
+  error class `app`, not as a network error. The lenses count only what an observer cannot
+  rule out: the collateral still locked, and the repayments whose collateral is not
+  unlocked yet. The account filter keeps positions and shares that still wait for their
+  account B.
+- **What for.** The note file is the user's only key; any copy of it, imported anywhere,
+  has to lead to the collateral. The counters and the "one of N" figures must say what
+  they claim.
+- **Where.** `server/src/chain-service.mjs` (`collateral` in the snapshot; test
+  `server/test/reclaim-index.test.mjs`), `web/lib/position.js` (`depositRefOf`,
+  `anonymitySets`), `web/lib/flow.js`, `web/lib/notes.js` (`visibleFor`),
+  `web/lib/analytics.js`; tests `web/test/position.test.mjs`, `separation.test.mjs`,
+  `history.test.mjs`, `analytics.test.mjs`.
+- **From the feedback.** The tester run of pumbiii (2026-12-02) found that an imported note
+  could not unlock or reclaim, that this failure was counted as a network error, that the
+  "one of N" figures counted every collateral and repayment ever, and that the account
+  filter hid a position after switching to account B.
+
 ## 8. Documentation, tooltips, video
 
 - **Tooltips** at every term and decision point: collateral and liquidity, note, secret,

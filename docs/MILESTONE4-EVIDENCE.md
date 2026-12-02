@@ -90,9 +90,9 @@ borrow were refused:
 | Part | Path |
 |---|---|
 | Tester guide and feedback form | [`docs/m4/user-guide.md`](m4/user-guide.md), [`Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md) |
-| Tester reports | ⏳ pumbiii, pinusch |
+| Tester reports | pumbiii (2026-12-02, `Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-pumbiii-2026-12-02.md`); ⏳ pinusch |
 | Usage analytics (data + report) | ⏳ `docs/m4/analytics/` |
-| Protocol update from the feedback | [`MILESTONE4.md`](MILESTONE4.md) §7: reclaim path, history per position and account, address-separation and timing guidance; ⏳ the testers' findings |
+| Protocol update from the feedback | [`MILESTONE4.md`](MILESTONE4.md) §7: reclaim path, history per position and account, address-separation and timing guidance, recovery from any note file and corrected counters (pumbiii's run); ⏳ further testers' findings |
 
 ### ✅ Documentation and tooltips (⏳ video)
 
@@ -149,8 +149,8 @@ lock, the reclaim and the share purchase, and as the unlock's receiver.
 | Contracts (adversarial validator tests, real on-chain proofs) | `cd contracts && aiken check` | 134 pass |
 | Circuits (real Groth16 proofs, tampered signals, wrong witnesses) | `cd circuits && npm test` | 28 pass |
 | Protocol module (golden tests on the Preprod cycles, MPF roots against Aiken) | `cd packages/protocol && npm test` | 83 pass (+1 live check with `npm run test:live`) |
-| Backend (relayer with real proofs, API, index, analytics vocabulary) | `cd server && npm test` | 37 pass |
-| Web app (state, warnings, separation and timing, history, analytics, glossary) | `cd web && npm test` | 34 pass |
+| Backend (relayer with real proofs, API, index, analytics vocabulary and report) | `cd server && npm test` | 42 pass |
+| Web app (state, recovery, warnings, separation and timing, history, analytics, glossary) | `cd web && npm test` | 39 pass |
 | API cycle end to end on Preprod | `node --env-file=../.env server/scripts/e2e-client.mjs <api>` | cycle above |
 
 ---
