@@ -86,3 +86,24 @@ test("the feed shows the reclaim once, not also as an unlock", async () => {
   assert.deepEqual(snap.activity.map((a) => a.type), ["reclaim", "deposit"]);
   assert.equal(snap.activity[0].nullifier, N);
 });
+
+// A note downloaded before its collateral was locked has no deposit reference.
+// The snapshot maps each commitment to its still-locked collateral, but only
+// the output of the transaction that put the commitment into the pool: anyone
+// can pay an output with a copy of someone's datum to the collateral address.
+test("still-locked collateral is found by its commitment, and a copied datum is not", async () => {
+  const { depositDatum } = await import("@zk-defi/protocol/plutus");
+  const UNLOCK_TO = "addr_test1qq7takgp3ld6fyxewja802gvtmnpx592rvvhgqepfax7suqdtluq35cwlhl6592mvgv4j0us7uvv5mye50dykeg9nz5sufh3n0";
+  const other = computeCommitment(777n);
+  const datumOf = (c) => serializeData(depositDatum(c, 1, UNLOCK_TO), "JSON");
+  const utxo = (txHash, outputIndex, c) => ({
+    input: { txHash, outputIndex }, output: { amount: [{ unit: "lovelace", quantity: "20000000" }], plutusData: datumOf(c) },
+  });
+  const { bf } = await fixture();
+  const poolProvider = (await fixture()).provider;
+  const lockedAt = [utxo("dep", 1, commitment), utxo("copy", 0, commitment), utxo("stray", 0, other)];
+  const provider = { fetchAddressUTxOs: async (a) => (a === S.COLLATERAL_ADDRESS ? lockedAt : poolProvider.fetchAddressUTxOs(a)) };
+  const snap = await createChainService({ provider, bf, S }).state();
+  assert.deepEqual(snap.collateral, { [commitment.toString()]: "dep#1" });
+  assert.deepEqual(snap.deposits.sort(), ["copy#0", "dep#1", "stray#0"]);
+});

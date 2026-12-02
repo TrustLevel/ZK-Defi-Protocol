@@ -67,3 +67,8 @@ test("reclaim is a step and a proof kind of the closed vocabulary", async () => 
   assert.ok(EVENT.properties.step.enum.includes("reclaim"));
   assert.ok(EVENT.properties.kind.enum.includes("reclaim"));
 });
+
+test("app is an error class of the closed vocabulary", async () => {
+  const { EVENT } = await import("../src/analytics.mjs");
+  assert.ok(EVENT.properties.error.enum.includes("app"));
+});

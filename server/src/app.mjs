@@ -42,7 +42,7 @@ export async function buildApp({ chain, txService, relayer, analytics, deploymen
   app.get("/api/health", async () => ({ ok: true }));
 
   app.get("/api/state", async () => {
-    const { pool, leaves, deposits, activity = [], at, sets } = await chain.state();
+    const { pool, leaves, deposits, collateral = {}, activity = [], at, sets } = await chain.state();
     return toJson({
       deployment: { network: deployment.network, policyId: deployment.policyId, poolAddress: deployment.poolAddress, collateralAddress: deployment.collateralAddress },
       pool: { utxo: pool.utxo, datum: pool.datum },
@@ -52,6 +52,8 @@ export async function buildApp({ chain, txService, relayer, analytics, deploymen
         usedLoans: sets.usedLoans, reclaimedLoans: sets.reclaimedLoans, withdrawnNotes: sets.withdrawnNotes,
       },
       deposits,
+      // still-locked collateral by commitment (from its deposit transaction)
+      collateral,
       activity,
       indexedAt: at,
     });

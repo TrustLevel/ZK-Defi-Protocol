@@ -7,6 +7,7 @@
  */
 import { fetchPool, poolHistory, poolRedeemerOf, checkLeaves } from "@zk-defi/protocol/chain";
 import { buildSets } from "@zk-defi/protocol/mpf";
+import { decodeDepositDatum } from "@zk-defi/protocol/plutus";
 
 export class IndexLagError extends Error {
   constructor() {
@@ -33,6 +34,9 @@ export function createChainService({ provider, bf, S, maxAgeMs = 10_000, feedSiz
   const seenAtCollateral = new Set(); // transactions at the collateral address
   let leaves = { commitments: [], repaid: [], lenders: [], events: [] };
   let activity = [];
+  // commitment -> the transaction that put it into the pool (DepositCollateral);
+  // only that transaction's output at the collateral script is its collateral.
+  const depositTx = new Map();
   let snapshot = null;
   let inflight = null;
 
@@ -40,7 +44,10 @@ export function createChainService({ provider, bf, S, maxAgeMs = 10_000, feedSiz
     for (const t of await poolHistory(bf, S)) {
       if (seen.has(t.tx_hash)) continue;
       const r = await poolRedeemerOf(bf, S, t.tx_hash);
-      if (r?.type === "DepositCollateral") leaves.commitments.push(r.commitment);
+      if (r?.type === "DepositCollateral") {
+        leaves.commitments.push(r.commitment);
+        depositTx.set(r.commitment.toString(), t.tx_hash);
+      }
       if (r?.type === "RepayAnonymous") {
         leaves.repaid.push(r.repayNullifier);
         leaves.events.push({ type: "repay", nullifier: r.loanNullifier });
@@ -78,8 +85,8 @@ export function createChainService({ provider, bf, S, maxAgeMs = 10_000, feedSiz
     const ref = `${pool.utxo.input.txHash}#${pool.utxo.input.outputIndex}`;
     // Deposits still locked at the collateral script (a note whose deposit is
     // gone from here, after its repayment, has been unlocked).
-    const deposits = (await provider.fetchAddressUTxOs(S.COLLATERAL_ADDRESS))
-      .map((u) => `${u.input.txHash}#${u.input.outputIndex}`);
+    const locked = await provider.fetchAddressUTxOs(S.COLLATERAL_ADDRESS);
+    const deposits = locked.map((u) => `${u.input.txHash}#${u.input.outputIndex}`);
     // An unlock leaves the pool where it is, so a changed deposit set also
     // means new activity.
     if (snapshot?.ref !== ref || snapshot.deposits.join() !== deposits.join()) await index();
@@ -91,8 +98,17 @@ export function createChainService({ provider, bf, S, maxAgeMs = 10_000, feedSiz
       // The pool moved further than the history Blockfrost has indexed.
       throw new IndexLagError();
     }
+    // Still-locked collateral by commitment, for a note that does not carry its
+    // deposit reference (downloaded before the lock). Outputs that merely copy a
+    // deposit datum are left out: they were not created by the deposit itself.
+    const collateral = {};
+    for (const u of locked) {
+      let commitment;
+      try { commitment = decodeDepositDatum(u.output.plutusData).commitment.toString(); } catch { continue; }
+      if (depositTx.get(commitment) === u.input.txHash) collateral[commitment] = `${u.input.txHash}#${u.input.outputIndex}`;
+    }
     snapshot = {
-      ref, pool, deposits, activity: [...activity], at: Date.now(), sets,
+      ref, pool, deposits, collateral, activity: [...activity], at: Date.now(), sets,
       leaves: {
         commitments: [...leaves.commitments], repaid: [...leaves.repaid], lenders: [...leaves.lenders],
         events: [...leaves.events],

@@ -16,7 +16,7 @@ import fs from "fs";
 const STEPS = ["deposit", "borrow", "repay", "unlock", "reclaim", "liquidity", "withdraw", "collateral", "wallet", "note"];
 const EVENTS = ["start", "proof", "sign", "submitted", "confirmed", "failed", "connect", "download", "import"];
 const KINDS = ["append", "borrow", "repay", "settlement", "lender", "reclaim"];
-const ERRORS = ["wallet_declined", "account_changed", "insufficient_funds", "contention", "evaluation", "relay_rejected", "timeout", "network", "other"];
+const ERRORS = ["wallet_declined", "account_changed", "insufficient_funds", "contention", "evaluation", "relay_rejected", "timeout", "network", "app", "other"];
 const WALLETS = ["eternl", "lace", "nami", "typhoncip30", "yoroi", "gerowallet", "nufi", "vespr", "begin", "other"];
 
 export const EVENT = {
