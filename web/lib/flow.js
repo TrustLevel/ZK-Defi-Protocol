@@ -27,6 +27,7 @@ import {
 } from "./api";
 import { prove } from "./prover";
 import { payerOf } from "./wallet";
+import { depositRefOf } from "./position";
 
 export const S = deriveScripts(blueprint, deployment.seed, deployment.vkeys);
 export { deployment };
@@ -152,13 +153,16 @@ export async function repay(on, account, note) {
 // 4. Unlock: the relayer submits; the collateral returns to the deposit's unlock_to.
 export async function unlock(on, note) {
   const R = computeRepayNullifier(note.secret);
-  const ref = `${note.deposit.txHash}#${note.deposit.outputIndex}`;
+  let ref;
   await withRetry(on, async () => {
     const state = await getState();
+    const deposit = depositRefOf(note, state);
+    if (!deposit) throw new Error("This note's collateral is not locked on-chain any more (already unlocked?).");
+    ref = `${deposit.txHash}#${deposit.outputIndex}`;
     const s = settlementInput({ commitment: note.commitment, secret: note.secret, repaid: state.leaves.repaid, index: state.leaves.repaid.indexOf(R) });
     const { proof, publicSignals } = await proveStep(on, "settlement", s.input);
     on({ type: "relaying" });
-    const { txHash } = await relayUnlock(proof, publicSignals, note.deposit);
+    const { txHash } = await relayUnlock(proof, publicSignals, deposit);
     on({ type: "submitted", txHash });
   });
   return waitFor(on, (s) => !s.deposits.has(ref), "unlock");
@@ -173,8 +177,9 @@ export async function reclaim(on, account, note) {
   const r = reclaimInput({ secret: note.secret });
   await withRetry(on, async () => {
     const state = await getState();
-    const [deposit] = (await fetcher.fetchUTxOs(note.deposit.txHash))
-      .filter((u) => u.input.outputIndex === note.deposit.outputIndex);
+    const ref = depositRefOf(note, state);
+    if (!ref) throw new Error("This note's collateral is not locked on-chain any more.");
+    const [deposit] = (await fetcher.fetchUTxOs(ref.txHash)).filter((u) => u.input.outputIndex === ref.outputIndex);
     if (!deposit) throw new Error("The collateral was not found on-chain.");
     const unlockTo = addressFromData(decodeDepositDatum(deposit.output.plutusData).unlockTo);
     const { compressed: proof } = await proveStep(on, "reclaim", r.input);

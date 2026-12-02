@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { sharePriceUp, sharePriceDown, withdrawableShares } from "@zk-defi/protocol/tx";
 import { getState } from "../lib/api";
 import { deployment } from "../lib/flow";
-import { createLenderNote, loadNotes, loadAllNotes, saveNote, parseNote, roleOf } from "../lib/notes";
+import { createLenderNote, loadNotes, loadAllNotes, saveNote, parseNote, visibleFor } from "../lib/notes";
 import { lenderStatusOf, sharesInPool } from "../lib/position";
 import { track } from "../lib/analytics";
 import SeparationGuide from "./SeparationGuide";
@@ -98,7 +98,7 @@ export default function LendView({ account, onAccount }) {
       </div>
       {error && <p className="text-sm text-warn">{error}</p>}
       {notes.length === 0 && <p className="text-sm text-muted">No shares yet. Start one with “New share”.</p>}
-      {[...notes].filter((n) => !onlyMine || !account || roleOf(n, account.keyHashes)).reverse().map((n) => (
+      {[...notes].filter((n) => !onlyMine || !account || visibleFor(n, account.keyHashes)).reverse().map((n) => (
         <ShareCard key={n.id} note={n} allNotes={allNotes} status={lenderStatusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />
       ))}
     </section>

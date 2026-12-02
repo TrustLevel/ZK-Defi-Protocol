@@ -43,7 +43,7 @@ const KIND = {
 
 // The commitment tree as a grid. No leaf is highlighted: the chain does not
 // know which one is yours, and neither does this page.
-function AnonymitySet({ count }) {
+function AnonymitySet({ count, locked }) {
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
       <div className="flex items-baseline justify-between">
@@ -56,7 +56,8 @@ function AnonymitySet({ count }) {
         ))}
       </div>
       <p className="mt-2 text-xs text-muted">
-        Every locked collateral is one leaf. A loan proves it is backed by one of them, without saying which.
+        Every collateral ever locked is one leaf. A loan proves it is backed by one of them, without saying which; it hides
+        among the {locked} still locked (collateral already unlocked or reclaimed is out).
       </p>
     </div>
   );
@@ -110,9 +111,9 @@ export default function PoolView() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label={<Term id="fixedAmounts">Collateral unit</Term>} value={collateralUnit} hint="every collateral of an asset has this size" />
         <Stat label={<Term id="fixedAmounts">Loan unit</Term>} value={`${ada(d.loan_denomination)} ADA`} hint="every loan has this size" />
-        <Stat label={<Term id="collateral">Locked collateral</Term>} value={state.deposits.size} hint="borrowers' own security, not pool funds" />
+        <Stat label={<Term id="collateral">Locked collateral</Term>} value={state.collateral.size} hint="borrowers' own security, not pool funds" />
       </div>
-      <AnonymitySet count={state.leaves.commitments.length} />
+      <AnonymitySet count={state.leaves.commitments.length} locked={state.collateral.size} />
       <Activity items={state.activity} />
     </section>
   );

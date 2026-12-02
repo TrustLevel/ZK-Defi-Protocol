@@ -50,6 +50,8 @@ export function parseState(s) {
     sets: Object.fromEntries(SET_LISTS.map((k) => [k, s.sets[k].map(BigInt)])),
     // unspent deposits as "txHash#index"
     deposits: new Set(s.deposits),
+    // still-locked collateral by commitment (for a note without its deposit reference)
+    collateral: new Map(Object.entries(s.collateral ?? {}).map(([c, ref]) => [BigInt(c), ref])),
     // recent protocol transactions as the chain shows them (newest first)
     activity: s.activity || [],
     indexedAt: s.indexedAt,

@@ -221,6 +221,11 @@ export default function PositionCard({ note, allNotes = [], status, state, accou
 
       {events.length > 0 && <Progress events={events} />}
       <NoteHistory note={note} />
+      {status !== "new" && (
+        <button className="text-xs text-muted underline" onClick={() => { downloadNote(note); track([{ step: "note", event: "download" }]); }}>
+          Download the note again (with its {note.kind === "lender" ? "purchase" : "collateral"} reference and history)
+        </button>
+      )}
       {error && <Warning>{error}</Warning>}
     </article>
   );

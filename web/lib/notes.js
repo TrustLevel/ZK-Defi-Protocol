@@ -104,6 +104,14 @@ export function roleOf(note, keyHashes) {
   return null;
 }
 
+// Whether the "only this account" filter shows the note: the account has a role
+// in it, or it still waits for its account B (no step of B yet), so switching
+// to B for the next step does not hide it.
+export function visibleFor(note, keyHashes) {
+  if (roleOf(note, keyHashes)) return true;
+  return !(note.history ?? []).some((h) => h.role === "B");
+}
+
 // ── storage in this browser ──────────────────────────────────────────────────
 const KEY = "zk-lending.notes";
 

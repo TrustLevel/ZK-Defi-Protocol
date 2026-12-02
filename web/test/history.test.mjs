@@ -68,3 +68,20 @@ test("the step's transaction, not the script-collateral payment made before it",
   assert.equal(stepTxOf([{ type: "relaying" }, { type: "submitted", txHash: tx(9) }]), tx(9));
   assert.equal(stepTxOf([]), null);
 });
+
+// pumbiii, 2026-12-02: with "only positions of the connected account" on, a
+// position disappeared right after switching to account B, which had not acted
+// on it yet. A position or share that still waits for its account B stays.
+test("the account filter keeps what still waits for its account B", async () => {
+  const { visibleFor } = await import("../lib/notes.js");
+  const locked = recordStep(createNote({ network: "preprod", policyId: "e59c", depositKeyHashes: [A] }), { step: "deposit", txHash: tx(1), keyHashes: [A] });
+  assert.equal(visibleFor(locked, [A]), true, "A locked it");
+  assert.equal(visibleFor(locked, [B]), true, "waits for its B");
+  const borrowed = recordStep(locked, { step: "borrow", txHash: tx(2), keyHashes: [B] });
+  assert.equal(visibleFor(borrowed, [B]), true, "B received the loan");
+  assert.equal(visibleFor(borrowed, [C]), false, "has its B, and C took no part");
+  const share = createLenderNote({ network: "preprod", policyId: "e59c", addKeyHashes: [A] });
+  assert.equal(visibleFor(share, [C]), true, "a held share waits for its payout account");
+  const paid = recordStep(share, { step: "withdraw", txHash: tx(3), keyHashes: [B] });
+  assert.equal(visibleFor(paid, [C]), false);
+});

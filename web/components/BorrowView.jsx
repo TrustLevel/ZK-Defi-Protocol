@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { getState } from "../lib/api";
 import { deployment } from "../lib/flow";
-import { createNote, loadNotes, loadAllNotes, saveNote, parseNote, roleOf } from "../lib/notes";
-import { statusOf } from "../lib/position";
+import { createNote, loadNotes, loadAllNotes, saveNote, parseNote, visibleFor } from "../lib/notes";
+import { statusOf, depositRefOf } from "../lib/position";
 import PositionCard from "./PositionCard";
 import { track } from "../lib/analytics";
 import SeparationGuide from "./SeparationGuide";
@@ -46,7 +46,10 @@ export default function BorrowView({ account, onAccount }) {
       const note = parseNote(await file.text());
       if (note.kind === "lender") throw new Error("This is a lender note; import it in the Lend tab.");
       if (note.policyId !== deployment.policyId) throw new Error("This note belongs to a different pool.");
-      saveNote(note);
+      // A note downloaded before the lock has no deposit reference: take it from
+      // the chain (the still-locked collateral of its commitment).
+      const ref = !note.deposit && state ? depositRefOf(note, state) : null;
+      saveNote(ref ? { ...note, deposit: ref } : note);
       track([{ step: "note", event: "import" }]);
       refresh();
     } catch (e) {
@@ -72,7 +75,7 @@ export default function BorrowView({ account, onAccount }) {
       </div>
       {error && <p className="text-sm text-warn">{error}</p>}
       {notes.length === 0 && <p className="text-sm text-muted">No positions yet. Start one with “New position”.</p>}
-      {[...notes].filter((n) => !onlyMine || !account || roleOf(n, account.keyHashes)).reverse().map((n) => (
+      {[...notes].filter((n) => !onlyMine || !account || visibleFor(n, account.keyHashes)).reverse().map((n) => (
         <PositionCard key={n.id} note={n} allNotes={allNotes} status={statusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />
       ))}
     </section>

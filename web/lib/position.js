@@ -18,12 +18,25 @@ export function positionOf(note, state, { depositSpent }) {
   return "deposited";
 }
 
+// The note's collateral as { txHash, outputIndex }: the reference it carries, or,
+// for a note downloaded before the lock, the still-locked collateral of its
+// commitment. null when there is none (not locked yet, or already spent).
+export function depositRefOf(note, state) {
+  if (note.deposit) return note.deposit;
+  const ref = state.collateral?.get(note.commitment);
+  if (!ref) return null;
+  const [txHash, outputIndex] = ref.split("#");
+  return { txHash, outputIndex: Number(outputIndex) };
+}
+
 // The card's state: "loading" until the chain state is there, so no step is
 // offered on a guess (a note shown as new could be deposited a second time).
 export function statusOf(note, state) {
   if (!state) return "loading";
-  const ref = note.deposit && `${note.deposit.txHash}#${note.deposit.outputIndex}`;
-  return positionOf(note, state, { depositSpent: !!ref && !state.deposits.has(ref) });
+  const depositSpent = note.deposit
+    ? !state.deposits.has(`${note.deposit.txHash}#${note.deposit.outputIndex}`)
+    : !state.collateral?.has(note.commitment);
+  return positionOf(note, state, { depositSpent });
 }
 
 // What a step would reveal on-chain if done from this account. keyHashes: the
@@ -131,4 +144,14 @@ export function timingHints(note, state, step) {
     code: "recent-step",
     text: `Only ${after} other ${since} since yours. ${action} now can be paired with your ${own} by its time. Waiting until more have happened hides it better.`,
   }];
+}
+
+// How many others a step hides among, as an observer can count them: a borrow
+// among the collateral still locked (collateral that was unlocked or reclaimed
+// is out), an unlock among the repayments whose collateral is not unlocked yet.
+export function anonymitySets(state) {
+  const locked = state.collateral?.size ?? 0;
+  const left = state.leaves.commitments.length - locked;
+  const unlocked = Math.max(0, left - (state.sets?.reclaimedLoans.length ?? 0));
+  return { collateral: locked, repayments: Math.max(0, state.leaves.repaid.length - unlocked) };
 }

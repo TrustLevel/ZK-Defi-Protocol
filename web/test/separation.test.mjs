@@ -54,3 +54,17 @@ test("timing needs the step's own leaf on-chain; without it there is no hint", (
   const note = createNote({ network: "preprod", policyId: "p" });
   assert.deepEqual(timingHints(note, { leaves: { commitments: [], repaid: [], lenders: [] } }, "borrow"), []);
 });
+
+// pumbiii, 2026-12-02: "one of N" counted every collateral and repayment ever.
+// An observer can rule out collateral that already left (unlocked or reclaimed)
+// and repayments whose collateral was already unlocked.
+test("the anonymity sets count only what an observer cannot rule out", async () => {
+  const { anonymitySets } = await import("../lib/position.js");
+  const state = {
+    leaves: { commitments: [1n, 2n, 3n, 4n, 5n, 6n], repaid: [11n, 12n, 13n] },
+    collateral: new Map([[3n, "a#1"], [5n, "b#1"], [6n, "c#1"]]),
+    sets: { reclaimedLoans: [99n] },
+  };
+  // 6 locked ever, 3 still locked, 1 reclaimed -> 2 unlocked; 3 repaid - 2 unlocked = 1
+  assert.deepEqual(anonymitySets(state), { collateral: 3, repayments: 1 });
+});

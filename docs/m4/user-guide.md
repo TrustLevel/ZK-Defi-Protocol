@@ -123,7 +123,10 @@ storage belongs to this browser and this site only.
 
 - **Another browser or device:** Borrow tab (collateral note) or Lend tab (share note) →
   **Import note** and choose the file. The app
-  reads the position's state from the chain and shows the next step.
+  reads the position's state from the chain and shows the next step. A note downloaded before
+  the collateral was locked works too: the app finds the locked collateral by the note's
+  fingerprint. **Download the note again** on the card after a step to keep the history in
+  your backup.
 - **Lost the note:** the collateral cannot be unlocked, the share cannot be withdrawn. There is
   no admin and no recovery.
 - **History and accounts:** each card keeps the steps done in this browser, with their

@@ -19,6 +19,7 @@ const raw = {
     loansRoot: "8abe", withdrawnRoot: "00", openLoans: ["5"], usedLoans: ["5", "9"], reclaimedLoans: ["9"], withdrawnNotes: ["4"],
   },
   deposits: ["cd#1"],
+  collateral: { "7": "cd#1" },
   activity: [{ type: "reclaim" }],
   indexedAt: 1,
 };
@@ -41,4 +42,8 @@ test("the nullifier sets and leaves as BigInt, deposits as a set", () => {
   assert.deepEqual(s.leaves.commitments, [7n]);
   assert.ok(s.deposits.has("cd#1"));
   assert.equal(s.activity[0].type, "reclaim");
+});
+
+test("still-locked collateral by commitment, as BigInt keys", () => {
+  assert.equal(parseState(raw).collateral.get(7n), "cd#1");
 });

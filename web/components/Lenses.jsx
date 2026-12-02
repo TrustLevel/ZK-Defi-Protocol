@@ -4,6 +4,7 @@
 // transaction puts on-chain. Values are the real ones for this position.
 import { computeNullifier, computeRepayNullifier } from "@zk-defi/protocol/crypto";
 import { shortAddress } from "../lib/wallet";
+import { anonymitySets } from "../lib/position";
 import Term from "./Term";
 
 const hex = (v) => "0x" + BigInt(v).toString(16).slice(0, 10) + "…";
@@ -25,8 +26,8 @@ function Row({ label, value, tone }) {
 }
 
 function lenses({ note, status, state, account, recipient, warnings, action }) {
-  const deposits = state?.leaves.commitments.length ?? 0;
-  const repaid = state?.leaves.repaid.length ?? 0;
+  // what an observer cannot rule out: collateral still locked, repayments not unlocked yet
+  const { collateral: deposits, repayments: repaid } = state ? anonymitySets(state) : { collateral: 0, repayments: 0 };
   const N = computeNullifier(note.secret);
   const R = computeRepayNullifier(note.secret);
   const linked = warnings.length > 0;

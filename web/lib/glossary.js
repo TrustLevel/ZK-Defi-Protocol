@@ -20,7 +20,7 @@ export const GLOSSARY = {
   },
   anonymitySet: {
     term: "Anonymity set",
-    text: "All locked collateral. A loan proves it is backed by one of them, so an observer can only narrow it down to this set. The more collateral is locked, the better each one is hidden.",
+    text: "All collateral still locked in the contract. A loan proves it is backed by one of them, so an observer can only narrow it down to this set; collateral already unlocked or reclaimed is out of it. The more collateral is locked, the better each one is hidden.",
   },
   nullifier: {
     term: "Loan nullifier",

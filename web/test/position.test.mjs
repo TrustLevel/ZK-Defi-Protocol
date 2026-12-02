@@ -82,3 +82,24 @@ test("reclaim warns when the paying account did not lock the collateral", () => 
   assert.deepEqual(linkageWarnings(note, { step: "reclaim", keyHashes: [A] }), []);
   assert.equal(linkageWarnings(note, { step: "reclaim", keyHashes: [B] })[0].code, "reclaim-from-other-account");
 });
+
+// pumbiii, 2026-12-02: a note downloaded before the lock has no deposit
+// reference. After import it must still find its collateral (by commitment, from
+// the backend's still-locked collateral) for its status, unlock and reclaim.
+test("an imported note without its deposit reference finds its collateral by commitment", async () => {
+  const { depositRefOf, statusOf } = await import("../lib/position.js");
+  const imported = { ...note, deposit: null };
+  const ref = `${"ab".repeat(32)}#1`;
+  const locked = {
+    ...withLeaves({ leaves: { commitments: [C], repaid: [R] }, sets: { usedLoans: [N] } }),
+    deposits: new Set([ref]), collateral: new Map([[C, ref]]),
+  };
+  assert.deepEqual(depositRefOf(imported, locked), { txHash: "ab".repeat(32), outputIndex: 1 });
+  assert.equal(statusOf(imported, locked), "repaid");
+  const unlocked = { ...locked, deposits: new Set(), collateral: new Map() };
+  assert.equal(depositRefOf(imported, unlocked), null);
+  assert.equal(statusOf(imported, unlocked), "unlocked");
+  // a note that carries its reference keeps using it
+  const own = { ...note, deposit: { txHash: "cd".repeat(32), outputIndex: 1 } };
+  assert.deepEqual(depositRefOf(own, locked), own.deposit);
+});

@@ -47,3 +47,12 @@ test("a switched wallet account and missing funds have their own class", () => {
   assert.equal(classifyError(new Error("UTxO Balance Insufficient")), "insufficient_funds");
   assert.equal(classifyError(new Error("Not enough ADA leftover to include non-ADA assets")), "insufficient_funds");
 });
+
+// pumbiii, 2026-12-02: a crash in the app (reading a property of null) was
+// counted as a network error, which would hide it in the test-round metrics.
+test("a programming error is counted as an app error, not as the network", () => {
+  assert.equal(classifyError(new TypeError("Cannot read properties of null (reading 'txHash')")), "app");
+  assert.equal(classifyError(new ReferenceError("x is not defined")), "app");
+  assert.equal(classifyError(new TypeError("Failed to fetch")), "network");
+  assert.equal(classifyError(new TypeError("NetworkError when attempting to fetch resource.")), "network");
+});

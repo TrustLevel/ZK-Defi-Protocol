@@ -170,6 +170,11 @@ export default function ShareCard({ note, allNotes = [], status, state, account,
 
       {events.length > 0 && <Progress events={events} />}
       <NoteHistory note={note} />
+      {status !== "new" && (
+        <button className="text-xs text-muted underline" onClick={() => { downloadNote(note); track([{ step: "note", event: "download" }]); }}>
+          Download the note again (with its {note.kind === "lender" ? "purchase" : "collateral"} reference and history)
+        </button>
+      )}
       {error && <Warning>{error}</Warning>}
     </article>
   );

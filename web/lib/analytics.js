@@ -35,7 +35,10 @@ export function classifyError(e) {
   if (e?.code === "evaluation_failed" || /evaluat/i.test(text)) return "evaluation";
   if (e?.status >= 400 && e?.status < 500) return "relay_rejected";
   if (/timed out/i.test(text)) return "timeout";
-  if (e instanceof TypeError || /fetch|network/i.test(text)) return "network";
+  if (/failed to fetch|networkerror|load failed|network request/i.test(text)) return "network";
+  // a bug in the app itself (e.g. reading a property of null), not the network
+  if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError || e instanceof SyntaxError) return "app";
+  if (/fetch|network/i.test(text)) return "network";
   return "other";
 }
 
