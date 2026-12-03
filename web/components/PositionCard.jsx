@@ -4,7 +4,7 @@ import { useState } from "react";
 import { deserializeAddress } from "@meshsdk/core";
 import * as flow from "../lib/flow";
 import { downloadNote, removeNote, updateNote, recordStep, stepTxOf } from "../lib/notes";
-import { STEPS, linkageWarnings, crossPositionWarnings, timingHints } from "../lib/position";
+import { STEPS, linkageWarnings, crossPositionWarnings, timingHints, depositRefOf } from "../lib/position";
 import { shortAddress, ensureSameAccount } from "../lib/wallet";
 import { eventsOf, track } from "../lib/analytics";
 import Progress from "./Progress";
@@ -83,6 +83,9 @@ export default function PositionCard({ note, allNotes = [], status, state, accou
   const elsewhere = (keyHashes) => crossPositionWarnings(note, allNotes, { keyHashes });
   const accountElsewhere = account ? elsewhere(account.keyHashes) : [];
   const recipientElsewhere = recipientPkh ? elsewhere([recipientPkh]) : [];
+  // unlock and reclaim spend this note's collateral: wait until it is found
+  // (an imported note finds it by its commitment once the chain state is in)
+  const collateralFound = !!(state && depositRefOf(note, state));
   const timing = state ? timingHints(note, state, status === "deposited" && !reclaiming ? "borrow" : status === "repaid" ? "unlock" : "") : [];
 
   return (
@@ -146,9 +149,10 @@ export default function PositionCard({ note, allNotes = [], status, state, accou
             signs, pays the fee and gets the collateral back.
           </p>
           {reclaimWarnings.map((w) => <Warning key={w.code}>{w.text}</Warning>)}
+          {!collateralFound && <Hint>Looking for this collateral on-chain…</Hint>}
           {accountElsewhere.map((w) => <Warning key={w.text}>{w.text}</Warning>)}
           <div className="flex flex-wrap items-center gap-3">
-            <button disabled={!account || busy} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
+            <button disabled={!account || busy || !collateralFound} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
               onClick={() => run("reclaim", (on) => flow.reclaim(on, account, note), { signed: true, keyHashes: account.keyHashes })}>
               Reclaim 20 ADA{account ? ` with ${shortAddress(account.address)}` : ""}
             </button>
@@ -208,7 +212,8 @@ export default function PositionCard({ note, allNotes = [], status, state, accou
             yours. The relayer pays the fee; the collateral returns to the account that locked it.
           </p>
           {timing.map((h) => <Hint key={h.code}>{h.text}</Hint>)}
-          <button disabled={busy} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
+          {!collateralFound && <Hint>Looking for this collateral on-chain…</Hint>}
+          <button disabled={busy || !collateralFound} className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-40"
             onClick={() => run("unlock", (on) => flow.unlock(on, note))}>
             Unlock 20 ADA
           </button>
