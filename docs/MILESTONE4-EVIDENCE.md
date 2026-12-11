@@ -91,7 +91,7 @@ borrow were refused:
 |---|---|
 | Tester guide and feedback form | [`docs/m4/user-guide.md`](m4/user-guide.md), [`Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md) |
 | Tester reports | pumbiii (2026-12-02, `Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-pumbiii-2026-12-02.md`); ⏳ pinusch |
-| Usage analytics (data + report) | ⏳ `docs/m4/analytics/` |
+| Usage analytics (data + report) | [`docs/m4/analytics/`](m4/analytics/README.md): steps started, confirmed and failed by class, proof times and wallets of the test round (2026-11-19 to 2026-12-11), with observations |
 | Protocol update from the feedback | [`MILESTONE4.md`](MILESTONE4.md) §7: reclaim path, history per position and account, address-separation and timing guidance, recovery from any note file and corrected counters (pumbiii's run); ⏳ further testers' findings |
 
 ### ✅ Documentation and tooltips (⏳ video)
