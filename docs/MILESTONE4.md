@@ -344,6 +344,11 @@ ships.
   could not unlock or reclaim, that this failure was counted as a network error, that the
   "one of N" figures counted every collateral and repayment ever, and that the account
   filter hid a position after switching to account B.
+- **Checked, not reproduced.** The same report lists the progress line "Sending the proof to
+  the relayer (it pays the fee)" during a reclaim. A reclaim is signed and paid by account A
+  and never goes through the relayer: the app emits that line only for borrow, unlock and
+  share withdrawals (`web/lib/flow.js`), and the tester's own network log of both reclaims
+  shows `/api/loans-proof`, `/api/evaluate` and `/api/submit`, with no call to `/api/relay`.
 
 ## 8. Documentation, tooltips, video
 

@@ -90,7 +90,7 @@ borrow were refused:
 | Part | Path |
 |---|---|
 | Tester guide and feedback form | [`docs/m4/user-guide.md`](m4/user-guide.md), [`Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md) |
-| Tester reports | pumbiii (2026-12-02, `Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-pumbiii-2026-12-02.md`); ⏳ pinusch |
+| Tester report | [pumbiii, 2026-12-02](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-pumbiii-2026-12-02.md): two full loan cycles, reclaim without a loan, buying and withdrawing a share, recovery from an imported note (re-tested after the fix), tooltips and the analytics a browser sends, and an overall assessment (ease of use 4/5). The report does not fill the per-tooltip rating table of the form. |
 | Usage analytics (data + report) | [`docs/m4/analytics/`](m4/analytics/README.md): steps started, confirmed and failed by class, proof times and wallets of the test round (2026-11-19 to 2026-12-11), with observations |
 | Protocol update from the feedback | [`MILESTONE4.md`](MILESTONE4.md) §7: reclaim path, history per position and account, address-separation and timing guidance, recovery from any note file and corrected counters (pumbiii's run); ⏳ further testers' findings |
 
