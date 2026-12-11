@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getState } from "../lib/api";
 import { poolBalance } from "@zk-defi/protocol/tx";
+import { leafStates } from "../lib/position";
 import Term from "./Term";
 
 const hexText = (hex) => new TextDecoder().decode(Uint8Array.from(hex.match(/../g) || [], (b) => parseInt(b, 16)));
@@ -41,9 +42,12 @@ const KIND = {
   deposit: "Collateral", borrow: "Borrow", repay: "Repay", unlock: "Unlock", reclaim: "Reclaim", liquidity: "Lend", withdraw: "Withdraw",
 };
 
-// The commitment tree as a grid. No leaf is highlighted: the chain does not
-// know which one is yours, and neither does this page.
-function AnonymitySet({ count, locked }) {
+// The commitment tree as a grid: collateral still locked (where a loan hides)
+// and collateral that already left. Neither is marked as yours: the chain does
+// not know which one is, and neither does this page.
+function AnonymitySet({ leaves }) {
+  const count = leaves.length;
+  const locked = leaves.filter((l) => l === "locked").length;
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
       <div className="flex items-baseline justify-between">
@@ -52,12 +56,16 @@ function AnonymitySet({ count, locked }) {
       </div>
       <div className="mt-3 grid grid-cols-[repeat(32,minmax(0,1fr))] gap-[3px]">
         {Array.from({ length: Math.min(1024, Math.max(128, Math.ceil(count / 32) * 32)) }, (_, i) => (
-          <span key={i} className={`aspect-square rounded-[2px] ${i < count ? "bg-accent" : "bg-canvas"}`} />
+          <span key={i} className={`aspect-square rounded-[2px] ${leaves[i] === "locked" ? "bg-accent" : leaves[i] === "left" ? "bg-line" : "bg-canvas"}`} />
         ))}
       </div>
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        <span><span className="mr-1 inline-block h-2 w-2 rounded-[2px] bg-accent" />still locked ({locked})</span>
+        <span><span className="mr-1 inline-block h-2 w-2 rounded-[2px] bg-line" />unlocked or reclaimed ({count - locked})</span>
+      </p>
+      <p className="mt-1 text-xs text-muted">
         Every collateral ever locked is one leaf. A loan proves it is backed by one of them, without saying which; it hides
-        among the {locked} still locked (collateral already unlocked or reclaimed is out).
+        among the {locked} still locked.
       </p>
     </div>
   );
@@ -113,7 +121,7 @@ export default function PoolView() {
         <Stat label={<Term id="fixedAmounts">Loan unit</Term>} value={`${ada(d.loan_denomination)} ADA`} hint="every loan has this size" />
         <Stat label={<Term id="collateral">Locked collateral</Term>} value={state.collateral.size} hint="borrowers' own security, not pool funds" />
       </div>
-      <AnonymitySet count={state.leaves.commitments.length} locked={state.collateral.size} />
+      <AnonymitySet leaves={leafStates(state)} />
       <Activity items={state.activity} />
     </section>
   );

@@ -68,3 +68,12 @@ test("the anonymity sets count only what an observer cannot rule out", async () 
   // 6 locked ever, 3 still locked, 1 reclaimed -> 2 unlocked; 3 repaid - 2 unlocked = 1
   assert.deepEqual(anonymitySets(state), { collateral: 3, repayments: 1 });
 });
+
+// The anonymity grid shows which leaves still hide a loan: collateral still
+// locked, against collateral that already left (public: its UTxO was spent).
+test("each leaf of the commitment tree is still locked or has left", async () => {
+  const { leafStates } = await import("../lib/position.js");
+  const state = { leaves: { commitments: [1n, 2n, 3n] }, collateral: new Map([[2n, "a#1"]]) };
+  assert.deepEqual(leafStates(state), ["left", "locked", "left"]);
+  assert.deepEqual(leafStates({ leaves: { commitments: [] }, collateral: new Map() }), []);
+});

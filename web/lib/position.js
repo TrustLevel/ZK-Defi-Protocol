@@ -155,3 +155,9 @@ export function anonymitySets(state) {
   const unlocked = Math.max(0, left - (state.sets?.reclaimedLoans.length ?? 0));
   return { collateral: locked, repayments: Math.max(0, state.leaves.repaid.length - unlocked) };
 }
+
+// Per leaf of the commitment tree, in order: "locked" while its collateral is
+// still in the contract, "left" once it was unlocked or reclaimed.
+export function leafStates(state) {
+  return state.leaves.commitments.map((c) => (state.collateral?.has(c) ? "locked" : "left"));
+}
