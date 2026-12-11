@@ -107,3 +107,22 @@ test("still-locked collateral is found by its commitment, and a copied datum is 
   assert.deepEqual(snap.collateral, { [commitment.toString()]: "dep#1" });
   assert.deepEqual(snap.deposits.sort(), ["copy#0", "dep#1", "stray#0"]);
 });
+
+// The page polls the state; a snapshot a little older than maxAgeMs is still
+// answered at once while a fresh one is built in the background. The relayer
+// asks for a fresh one and waits for it.
+test("a recent snapshot is answered at once and refreshed in the background; fresh waits", async () => {
+  const { bf, provider: base } = await fixture();
+  let reads = 0;
+  const provider = { fetchAddressUTxOs: async (a) => { if (a === S.POOL_ADDRESS) reads++; return base.fetchAddressUTxOs(a); } };
+  const chain = createChainService({ provider, bf, S, maxAgeMs: 0, staleMs: 60_000 });
+  const first = await chain.state();
+  assert.equal(reads, 1);
+  const second = await chain.state();
+  assert.equal(second, first, "answered from the last snapshot");
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(reads, 2, "while a refresh ran in the background");
+  const fresh = await chain.state({ fresh: true });
+  assert.notEqual(fresh, first);
+  assert.equal(reads, 3);
+});

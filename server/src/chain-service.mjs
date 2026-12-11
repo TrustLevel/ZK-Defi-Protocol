@@ -29,7 +29,11 @@ function activityOf(t, r) {
   }
 }
 
-export function createChainService({ provider, bf, S, maxAgeMs = 10_000, feedSize = 30 }) {
+// maxAgeMs: a snapshot this young is served as it is. staleMs: one younger than
+// this is still served at once while a new one is built in the background (the
+// page polls; a step built on it retries if the pool moved meanwhile). Older,
+// or with fresh (the relayer), the caller waits for a new snapshot.
+export function createChainService({ provider, bf, S, maxAgeMs = 10_000, staleMs = 60_000, feedSize = 30 }) {
   const seen = new Set(); // pool transactions (they define the leaves)
   const seenAtCollateral = new Set(); // transactions at the collateral address
   let leaves = { commitments: [], repaid: [], lenders: [], events: [] };
@@ -118,10 +122,16 @@ export function createChainService({ provider, bf, S, maxAgeMs = 10_000, feedSiz
   }
 
   return {
-    // Latest consistent snapshot, at most maxAgeMs old (one refresh at a time).
+    // A consistent snapshot: served at once while younger than staleMs (refreshed in
+    // the background after maxAgeMs), awaited when older or fresh (one refresh at a time).
     async state({ fresh = false } = {}) {
-      if (!fresh && snapshot && Date.now() - snapshot.at < maxAgeMs) return snapshot;
+      const age = snapshot ? Date.now() - snapshot.at : Infinity;
+      if (!fresh && age < maxAgeMs) return snapshot;
       inflight ??= refresh().finally(() => { inflight = null; });
+      if (!fresh && age < staleMs) {
+        inflight.catch(() => {}); // a failed background refresh is retried on the next call
+        return snapshot;
+      }
       return inflight;
     },
   };
