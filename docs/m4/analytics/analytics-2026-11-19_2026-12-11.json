@@ -1,0 +1,267 @@
+{
+ "2026-11-19": {
+  "counts": {
+   "note.download": 1,
+   "wallet.connect": 2,
+   "wallet.eternl": 2,
+   "deposit.start": 1,
+   "deposit.proof": 1,
+   "deposit.sign": 1,
+   "deposit.submitted": 1,
+   "deposit.confirmed": 1,
+   "deposit.retries.0": 1,
+   "borrow.start": 1,
+   "borrow.proof": 1,
+   "borrow.submitted": 1,
+   "borrow.confirmed": 1,
+   "borrow.retries.0": 1,
+   "repay.start": 3,
+   "repay.failed": 2,
+   "repay.failed.other": 2,
+   "repay.proof": 2,
+   "repay.sign": 1,
+   "repay.submitted": 1,
+   "repay.confirmed": 1,
+   "repay.retries.0": 1,
+   "unlock.start": 1,
+   "unlock.proof": 1,
+   "unlock.submitted": 1,
+   "unlock.confirmed": 1,
+   "unlock.retries.0": 1
+  },
+  "proofMs": {
+   "append": {
+    "1100": 1,
+    "1400": 1
+   },
+   "borrow": {
+    "700": 1
+   },
+   "repay": {
+    "900": 1
+   },
+   "settlement": {
+    "800": 1
+   }
+  }
+ },
+ "2026-11-20": {
+  "counts": {
+   "wallet.connect": 9,
+   "wallet.eternl": 1,
+   "note.download": 4,
+   "liquidity.start": 2,
+   "liquidity.proof": 2,
+   "liquidity.sign": 2,
+   "liquidity.submitted": 2,
+   "liquidity.confirmed": 2,
+   "liquidity.retries.0": 2,
+   "wallet.other": 8,
+   "deposit.start": 2,
+   "deposit.proof": 2,
+   "deposit.sign": 2,
+   "deposit.submitted": 2,
+   "deposit.confirmed": 2,
+   "deposit.retries.0": 2,
+   "borrow.start": 2,
+   "borrow.proof": 2,
+   "borrow.submitted": 2,
+   "borrow.confirmed": 2,
+   "borrow.retries.0": 2,
+   "repay.start": 3,
+   "repay.proof": 6,
+   "repay.sign": 3,
+   "repay.failed": 1,
+   "repay.failed.wallet_declined": 1,
+   "repay.submitted": 2,
+   "repay.confirmed": 2,
+   "repay.retries.0": 2,
+   "unlock.start": 4,
+   "unlock.proof": 2,
+   "unlock.submitted": 2,
+   "unlock.confirmed": 2,
+   "unlock.retries.0": 2,
+   "note.import": 4,
+   "unlock.failed": 2,
+   "unlock.failed.network": 2,
+   "withdraw.start": 1,
+   "withdraw.proof": 1,
+   "withdraw.submitted": 1,
+   "withdraw.confirmed": 1,
+   "withdraw.retries.0": 1
+  },
+  "proofMs": {
+   "append": {
+    "3500": 1,
+    "3600": 1,
+    "3700": 1,
+    "4200": 1,
+    "4500": 1,
+    "7700": 1,
+    "12700": 1
+   },
+   "borrow": {
+    "2900": 1,
+    "5400": 1
+   },
+   "repay": {
+    "1000": 1,
+    "3900": 1,
+    "6100": 1
+   },
+   "settlement": {
+    "900": 1,
+    "3500": 1
+   },
+   "lender": {
+    "3400": 1
+   }
+  }
+ },
+ "2026-12-01": {
+  "counts": {
+   "note.download": 2,
+   "wallet.connect": 3,
+   "wallet.eternl": 3,
+   "deposit.start": 1,
+   "collateral.start": 1,
+   "deposit.sign": 2,
+   "deposit.submitted": 2,
+   "deposit.proof": 1,
+   "deposit.confirmed": 1,
+   "deposit.retries.0": 1,
+   "borrow.start": 1,
+   "borrow.proof": 1,
+   "borrow.submitted": 1,
+   "borrow.confirmed": 1,
+   "borrow.retries.0": 1,
+   "repay.start": 2,
+   "repay.failed": 1,
+   "repay.failed.account_changed": 1,
+   "repay.proof": 2,
+   "repay.sign": 1,
+   "repay.submitted": 1,
+   "repay.confirmed": 1,
+   "repay.retries.0": 1,
+   "unlock.start": 1,
+   "unlock.proof": 1,
+   "unlock.submitted": 1,
+   "unlock.confirmed": 1,
+   "unlock.retries.0": 1,
+   "liquidity.start": 1,
+   "liquidity.proof": 1,
+   "liquidity.sign": 1,
+   "liquidity.submitted": 1,
+   "liquidity.confirmed": 1,
+   "liquidity.retries.0": 1,
+   "withdraw.start": 1,
+   "withdraw.proof": 1,
+   "withdraw.submitted": 1,
+   "withdraw.confirmed": 1,
+   "withdraw.retries.0": 1
+  },
+  "proofMs": {
+   "append": {
+    "1100": 2,
+    "1300": 1
+   },
+   "borrow": {
+    "700": 1
+   },
+   "repay": {
+    "900": 1
+   },
+   "settlement": {
+    "700": 1
+   },
+   "lender": {
+    "700": 1
+   }
+  }
+ },
+ "2026-12-02": {
+  "counts": {
+   "wallet.connect": 16,
+   "wallet.other": 16,
+   "note.download": 8,
+   "deposit.start": 7,
+   "deposit.proof": 7,
+   "deposit.sign": 8,
+   "deposit.submitted": 8,
+   "deposit.confirmed": 7,
+   "deposit.retries.0": 7,
+   "borrow.start": 4,
+   "borrow.proof": 4,
+   "borrow.submitted": 4,
+   "borrow.confirmed": 4,
+   "borrow.retries.0": 4,
+   "repay.start": 4,
+   "repay.proof": 8,
+   "repay.sign": 4,
+   "repay.submitted": 4,
+   "repay.confirmed": 4,
+   "repay.retries.0": 4,
+   "unlock.start": 5,
+   "unlock.proof": 4,
+   "unlock.submitted": 4,
+   "unlock.confirmed": 4,
+   "unlock.retries.0": 4,
+   "note.import": 5,
+   "unlock.failed": 1,
+   "unlock.failed.network": 1,
+   "reclaim.start": 3,
+   "reclaim.proof": 3,
+   "reclaim.sign": 3,
+   "reclaim.submitted": 3,
+   "reclaim.confirmed": 3,
+   "reclaim.retries.0": 3,
+   "liquidity.start": 1,
+   "liquidity.proof": 2,
+   "liquidity.sign": 2,
+   "liquidity.submitted": 1,
+   "liquidity.confirmed": 1,
+   "liquidity.retries.1": 1,
+   "withdraw.start": 1,
+   "withdraw.proof": 1,
+   "withdraw.submitted": 1,
+   "withdraw.confirmed": 1,
+   "withdraw.retries.0": 1,
+   "collateral.start": 1
+  },
+  "proofMs": {
+   "append": {
+    "2300": 1,
+    "2600": 1,
+    "3100": 4,
+    "3200": 2,
+    "3300": 3,
+    "3700": 1,
+    "11500": 1
+   },
+   "borrow": {
+    "700": 2,
+    "2800": 1,
+    "3300": 1
+   },
+   "repay": {
+    "900": 1,
+    "1000": 1,
+    "3100": 1,
+    "3600": 1
+   },
+   "settlement": {
+    "700": 1,
+    "2500": 1,
+    "2600": 1,
+    "2700": 1
+   },
+   "reclaim": {
+    "1600": 1,
+    "1800": 2
+   },
+   "lender": {
+    "2700": 1
+   }
+  }
+ }
+}
