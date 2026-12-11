@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { sharePriceUp, sharePriceDown, withdrawableShares } from "@zk-defi/protocol/tx";
-import { getState } from "../lib/api";
 import { deployment } from "../lib/flow";
 import { createLenderNote, loadNotes, loadAllNotes, saveNote, parseNote, visibleFor } from "../lib/notes";
 import { lenderStatusOf, sharesInPool } from "../lib/position";
@@ -15,30 +14,25 @@ const ada = (lovelace) => (Number(lovelace) / 1e6).toLocaleString("en-US", { max
 
 // The user's pool shares (lender notes in this browser), each with its state
 // derived locally from the public chain data. One note is one share.
-export default function LendView({ account, onAccount }) {
+export default function LendView({ account, onAccount, chain }) {
   const [notes, setNotes] = useState([]);
   const [allNotes, setAllNotes] = useState([]);
-  const [state, setState] = useState(null);
+  const { state } = chain;
   const [error, setError] = useState(null);
   // Show only what the connected account took part in (from the notes alone).
   const [onlyMine, setOnlyMine] = useState(false);
 
-  const refresh = useCallback(async () => {
+  // the notes live in this browser; the chain state is shared by all tabs
+  const loadLocal = useCallback(() => {
     setNotes(loadNotes(deployment.policyId, "lender"));
     setAllNotes(loadAllNotes(deployment.policyId));
-    try {
-      setState(await getState());
-      setError(null);
-    } catch (e) {
-      setError(e.message);
-    }
   }, []);
+  const refresh = useCallback(async () => {
+    loadLocal();
+    await chain.refresh();
+  }, [loadLocal, chain]);
 
-  useEffect(() => {
-    refresh();
-    const t = setInterval(refresh, 15_000);
-    return () => clearInterval(t);
-  }, [refresh]);
+  useEffect(() => { loadLocal(); }, [loadLocal]);
 
   function newShare() {
     saveNote(createLenderNote({ network: "preprod", policyId: deployment.policyId, addKeyHashes: account?.keyHashes ?? [] }));
@@ -96,7 +90,7 @@ export default function LendView({ account, onAccount }) {
           </label>
         )}
       </div>
-      {error && <p className="text-sm text-warn">{error}</p>}
+      {(error || chain.error) && <p className="text-sm text-warn">{error || chain.error}</p>}
       {notes.length === 0 && <p className="text-sm text-muted">No shares yet. Start one with “New share”.</p>}
       {[...notes].filter((n) => !onlyMine || !account || visibleFor(n, account.keyHashes)).reverse().map((n) => (
         <ShareCard key={n.id} note={n} allNotes={allNotes} status={lenderStatusOf(n, state)} state={state} account={account} onAccount={onAccount} onChange={refresh} />

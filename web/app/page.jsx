@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import PoolView from "../components/PoolView";
 import Term from "../components/Term";
 import PocNotice from "../components/PocNotice";
+import { useChainState } from "../lib/useChainState";
 
 // Wallet and protocol code use browser-only APIs (CIP-30, WebAssembly, Workers).
 const WalletBar = dynamic(() => import("../components/WalletBar"), { ssr: false });
@@ -17,6 +18,8 @@ const TABS = ["Pool", "Borrow", "Lend"];
 export default function Home() {
   const [tab, setTab] = useState("Pool");
   const [account, setAccount] = useState(null);
+  // one chain state for all tabs (no reload when switching)
+  const chain = useChainState();
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <PocNotice />
@@ -35,9 +38,9 @@ export default function Home() {
           </button>
         ))}
       </nav>
-      {tab === "Pool" && <PoolView />}
-      {tab === "Borrow" && <BorrowView account={account} onAccount={setAccount} />}
-      {tab === "Lend" && <LendView account={account} onAccount={setAccount} />}
+      {tab === "Pool" && <PoolView chain={chain} />}
+      {tab === "Borrow" && <BorrowView account={account} onAccount={setAccount} chain={chain} />}
+      {tab === "Lend" && <LendView account={account} onAccount={setAccount} chain={chain} />}
       <UsageFooter />
     </main>
   );

@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getState } from "../lib/api";
 import { poolBalance } from "@zk-defi/protocol/tx";
 import { leafStates } from "../lib/position";
 import Term from "./Term";
@@ -88,17 +86,8 @@ function Activity({ items }) {
   );
 }
 
-export default function PoolView() {
-  const [state, setState] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let live = true;
-    const load = () => getState().then((s) => live && setState(s)).catch((e) => live && setError(e.message));
-    load();
-    const t = setInterval(load, 20_000);
-    return () => { live = false; clearInterval(t); };
-  }, []);
+export default function PoolView({ chain }) {
+  const { state, error } = chain;
 
   if (error) return <p className="text-warn">Could not load the pool: {error}</p>;
   if (!state) return <p className="text-muted">Reading the pool from the chain…</p>;
