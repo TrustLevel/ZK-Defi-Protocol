@@ -157,8 +157,8 @@ review), and the fixes from the tester report of 2026-12-02, re-tested by the te
 | Contracts (adversarial validator tests, real on-chain proofs) | `cd contracts && aiken check` | 134 pass |
 | Circuits (real Groth16 proofs, tampered signals, wrong witnesses) | `cd circuits && npm test` | 28 pass |
 | Protocol module (golden tests on the Preprod cycles, MPF roots against Aiken) | `cd packages/protocol && npm test` | 83 pass (+1 live check with `npm run test:live`) |
-| Backend (relayer with real proofs, API, index, analytics vocabulary and report) | `cd server && npm test` | 42 pass |
-| Web app (state, recovery, warnings, separation and timing, history, analytics, glossary) | `cd web && npm test` | 39 pass |
+| Backend (relayer with real proofs, API, index, analytics vocabulary and report) | `cd server && npm test` | 43 pass |
+| Web app (state, recovery, warnings, separation and timing, history, analytics, glossary) | `cd web && npm test` | 40 pass |
 | API cycle end to end on Preprod | `node --env-file=../.env server/scripts/e2e-client.mjs <api>` | cycle above |
 
 ---

@@ -6,6 +6,33 @@ it, repay and reclaim the collateral. Every action is authorized by a Groth16
 zk-SNARK proof verified **on-chain** by Aiken validators. There is no admin and no
 signature on any path: the proof is the authorization.
 
+## Milestone 4
+
+Milestone 4 (User Interface for Private DeFi Transactions) is a web app on Cardano
+Preprod: **<https://lending.trustlevel.io>** (test ADA only).
+
+- Every proof is generated in the browser: locking collateral, borrowing, repaying,
+  unlocking, reclaiming collateral that never backed a loan, buying and withdrawing a
+  pool share.
+- A CIP-30 wallet signs what the user pays; a relayer submits borrow, unlock and share
+  withdrawals, so the user's wallet does not appear in them.
+- Every step shows two panels: what you know, and exactly what the chain sees. The app
+  guides users on keeping their accounts apart, warns before a step would link them,
+  and points out when timing would pair two steps.
+- Notes (the secrets of positions and shares) stay in the browser, with their history;
+  any copy of a note, imported anywhere, leads back to its collateral.
+- Anonymous usage counters with a closed vocabulary, public at `/api/analytics`.
+
+Documentation and evidence:
+
+- [docs/MILESTONE4.md](docs/MILESTONE4.md): UI concept, architecture, user flow,
+  privacy in the UI, testing and analytics, protocol update from the feedback (§7)
+- [docs/MILESTONE4-EVIDENCE.md](docs/MILESTONE4-EVIDENCE.md): evidence index
+- [docs/m4/user-guide.md](docs/m4/user-guide.md): user guide;
+  [docs/m4/self-hosting.md](docs/m4/self-hosting.md): run the same stack yourself
+- [docs/m4/analytics/](docs/m4/analytics/README.md): usage analytics of the test round
+- [docs/Tester-Feedback/](docs/Tester-Feedback/): tester reports and the feedback form
+
 ## Milestone 3
 
 Milestone 3 (zk-SNARK Integration for Private Transactions) is **live on Cardano
@@ -71,9 +98,10 @@ contracts/           Aiken validators (pool NFT, pool, collateral), on-chain ZK 
 packages/protocol/   protocol module: commitments, Merkle trees, proof inputs, Plutus data,
                      transaction builders; Preprod deployments; golden tests
 offchain/cli/m4/     command line client: every step, deploy, test tokens
-server/              reference relayer and chain reader (used by the web app)
-web/                 web app (Milestone 4)
-docs/                Milestone 3 documentation, evidence, tester reports
+server/              backend of the web app: chain index, evaluate and submit, relayer
+web/                 web app (Milestone 4): in-browser proving, notes, two lenses
+deploy/              Docker Compose + Caddy for the hosted preview and self-hosting
+docs/                milestone documentation, evidence, guides, analytics, tester reports
 ```
 
 ## Build & test
@@ -83,13 +111,17 @@ Node.js 18+, and (to recompile circuits) circom + snarkjs.
 
 ```bash
 # On-chain: compile validators and run the on-chain proof and validator tests
-cd contracts && aiken build && aiken check      # 109/109 tests pass
+cd contracts && aiken build && aiken check      # 134/134 tests pass
 
 # Circuits: real proofs, tampered signals, wrong witnesses
-cd circuits && npm install && node --test tests/collateral-circuits.test.mjs tests/lender-withdraw.test.mjs
+cd circuits && npm install && npm test
 
 # Protocol module, incl. golden tests against the Preprod cycles
 cd packages/protocol && npm install && npm test
+
+# Backend and web app
+cd server && npm install && npm test
+cd web && npm install && npm test
 ```
 
 > The proving keys (`circuits/keys/*_final.zkey`) **are committed** for turnkey
