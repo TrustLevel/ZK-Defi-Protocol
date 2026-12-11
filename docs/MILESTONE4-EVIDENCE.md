@@ -6,7 +6,7 @@ The design is described in [`MILESTONE4.md`](MILESTONE4.md).
 
 **Live app:** <https://lending.trustlevel.io> (proof of concept, test ADA only)
 
-Items marked ⏳ are completed with the test round and the video.
+Items marked ⏳ (the video and the tag) are added with the submission.
 
 ---
 
@@ -83,16 +83,16 @@ borrow were refused:
 | Unlock D2's collateral (to U2) | [`c80634225569…a21d65b4`](https://preprod.cardanoscan.io/transaction/c8063422556921a5ded653bb956f244744ca1fb07d5814a0c8c61ebda21d65b4) | relayer |
 | Withdraw L1's share (10.5 ADA to P1) | [`3f150086d2f7…fa936177`](https://preprod.cardanoscan.io/transaction/3f150086d2f77f4f8ec9868508ebcfde99a82383fbe1e52c8f1f191bfa936177) | relayer |
 
-⏳ Cycles signed with browser wallets: in the tester reports below.
+Cycles signed with a browser wallet in the web app: in the tester report below (two loan cycles, reclaims, a share bought and withdrawn, each transaction listed).
 
-### ⏳ User testing and protocol update based on the feedback
+### ✅ User testing and protocol update based on the feedback
 
 | Part | Path |
 |---|---|
 | Tester guide and feedback form | [`docs/m4/user-guide.md`](m4/user-guide.md), [`Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md) |
 | Tester report | [pumbiii, 2026-12-02](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-pumbiii-2026-12-02.md): two full loan cycles, reclaim without a loan, buying and withdrawing a share, recovery from an imported note (re-tested after the fix), tooltips and the analytics a browser sends, and an overall assessment (ease of use 4/5). The report does not fill the per-tooltip rating table of the form. |
 | Usage analytics (data + report) | [`docs/m4/analytics/`](m4/analytics/README.md): steps started, confirmed and failed by class, proof times and wallets of the test round (2026-11-19 to 2026-12-11), with observations |
-| Protocol update from the feedback | [`MILESTONE4.md`](MILESTONE4.md) §7: reclaim path, history per position and account, address-separation and timing guidance, recovery from any note file and corrected counters (pumbiii's run); ⏳ further testers' findings |
+| Protocol update from the feedback | [`MILESTONE4.md`](MILESTONE4.md) §7: reclaim path, history per position and account, address-separation and timing guidance, recovery from any note file and corrected counters (from the tester report) |
 
 ### ✅ Documentation and tooltips (⏳ video)
 
