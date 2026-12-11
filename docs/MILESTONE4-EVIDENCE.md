@@ -131,14 +131,22 @@ On-chain check of the API cycle above: the borrow's inputs are the pool and the 
 the unlock's are the collateral and the relayer; account A appears only in the collateral
 lock, the reclaim and the share purchase, and as the unlock's receiver.
 
-### ⏳ Protocol updates take user feedback into account
+### ✅ Protocol updates take user feedback into account
 
-[`MILESTONE4.md`](MILESTONE4.md) §7 lists each update with the feedback it comes from;
-⏳ the findings of the tester reports are added there.
+[`MILESTONE4.md`](MILESTONE4.md) §7 lists each update with the feedback it comes from: the
+reclaim path (the tester report on the M3 stand), the history per position and account
+(the test run of 2026-12-01), the guidance on address separation and timing (the M3
+review), and the fixes from the tester report of 2026-12-02, re-tested by the tester.
 
-### ⏳ Documentation and tooltips are comprehensible
+### ✅ Documentation and tooltips are comprehensible
 
-⏳ Tester ratings of each tooltip and of the user guide (feedback form, Part G).
+- The tester report of 2026-12-02 (Part F) checked the tooltips and found that what the
+  browser sends matched what the app says it counts; it rates the overall ease of use 4/5 and
+  knew at every step which account to use ("Each step names A or B, and the new role line
+  on each card helps"). Its one wording point, the anonymity set, was changed (§7).
+- Plain-language glossary for every term and decision point, checked by a test for length
+  and form (`web/test/glossary.test.mjs`); user guide, self-hosting guide and the design
+  document as listed above.
 
 ---
 

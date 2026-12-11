@@ -230,11 +230,13 @@ every request their browser sent. After the test round, the counters are publish
 `docs/m4/analytics/` as data and a report.
 
 **Feedback.** Independent testers follow the feedback form
-(`docs/Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`): one full loan cycle,
-a privacy check on the explorer including the address-separation and timing guidance,
-recovering a position from its note, reclaiming collateral without a loan, buying and
-withdrawing a share, rating every tooltip and the user guide, and what they expected to
-be able to do and could not. Their reports are published in `docs/Tester-Feedback/`.
+(`docs/Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`). Its core parts are what
+every run reports: full loan cycles, buying and withdrawing a share, the tooltips and the
+user guide together with what the browser sends, reclaiming collateral without a loan, the
+findings and an assessment. Optional checks go deeper: wallet setup, a privacy check on the
+explorer including the address-separation and timing guidance, recovering a position from
+its note, a rating per tooltip, and what testers expected to be able to do and could not.
+The reports are published in `docs/Tester-Feedback/`.
 
 ---
 
@@ -285,7 +287,8 @@ ships.
   cycle: `packages/protocol/test/cycles.test.mjs`.
 - **From the feedback.** The tester report on the M3 stand named "no withdrawal without a
   loan" among the protocol's limits; the M4 feedback form asks testers to reclaim
-  collateral themselves (Part E) and to rate the path (Part H).
+  collateral themselves (Part G), and the tester report of 2026-12-02 reclaimed collateral
+  directly, including from an imported note.
 
 ### History per position and the connected account's role
 
@@ -317,8 +320,9 @@ ships.
   (`crossPositionWarnings`, `timingHints`; tests `web/test/separation.test.mjs`); the
   position and share cards; glossary entry *Address separation*.
 - **From the feedback.** The M3 review asks that "In M4, the UI should warn users and
-  provide guidance on address separation"; the M4 feedback form asks testers whether the
-  guidance was clear and whether they followed it (Part C).
+  provide guidance on address separation"; the tester report of 2026-12-02 calls the
+  timing warnings "a good, concrete mitigation of the anonymity/timing gap", and the feedback
+  form asks testers whether the guidance was clear and whether they followed it (Part C).
 
 ### Recovering a position from any note file, and what the counters and lenses show
 
