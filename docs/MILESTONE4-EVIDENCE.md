@@ -6,7 +6,7 @@ The design is described in [`MILESTONE4.md`](MILESTONE4.md).
 
 **Live app:** <https://lending.trustlevel.io> (proof of concept, test ADA only)
 
-Items marked ⏳ (the video and the tag) are added with the submission.
+Video walkthrough: <https://vimeo.com/1255166519>
 
 ---
 
@@ -94,7 +94,7 @@ Cycles signed with a browser wallet in the web app: in the tester report below (
 | Usage analytics (data + report) | [`docs/m4/analytics/`](m4/analytics/README.md): steps started, confirmed and failed by class, proof times and wallets of the test round (2026-11-19 to 2026-12-11), with observations |
 | Protocol update from the feedback | [`MILESTONE4.md`](MILESTONE4.md) §7: reclaim path, history per position and account, address-separation and timing guidance, recovery from any note file and corrected counters (from the tester report) |
 
-### ✅ Documentation and tooltips (⏳ video)
+### ✅ Documentation and tooltips
 
 | Part | Path |
 |---|---|
@@ -104,7 +104,7 @@ Cycles signed with a browser wallet in the web app: in the tester report below (
 | User guide | [`docs/m4/user-guide.md`](m4/user-guide.md) |
 | Self-hosting guide | [`docs/m4/self-hosting.md`](m4/self-hosting.md) |
 | Design: UI concept, architecture, privacy, analytics, protocol update | [`docs/MILESTONE4.md`](MILESTONE4.md) |
-| Video walkthrough | ⏳ |
+| Video walkthrough of the UI: the loan and repayment process with in-browser zk-SNARK proofs | <https://vimeo.com/1255166519> |
 
 ---
 
@@ -165,4 +165,4 @@ review), and the fixes from the tester report of 2026-12-02, re-tested by the te
 
 ## Immutable evidence
 
-⏳ Tag of the submitted stand.
+Tag of the submitted stand: [`m4-poa-v1`](https://github.com/TrustLevel/ZK-Defi-Protocol/tree/m4-poa-v1).

@@ -366,7 +366,7 @@ ships.
   with separate accounts, test ADA, the full cycle, reclaiming, lending, recovering a
   position from its note, and what to do when something goes wrong.
 - **Self-hosting guide** (`docs/m4/self-hosting.md`): run the same stack locally (§9).
-- **Video walkthrough** of the full loan and repayment cycle with in-browser zk-SNARK
+- **[Video walkthrough](https://vimeo.com/1255166519)** of the full loan and repayment cycle with in-browser zk-SNARK
   proofs, showing both lenses.
 
 ---

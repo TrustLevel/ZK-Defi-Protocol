@@ -28,6 +28,7 @@ Documentation and evidence:
 - [docs/MILESTONE4.md](docs/MILESTONE4.md): UI concept, architecture, user flow,
   privacy in the UI, testing and analytics, protocol update from the feedback (§7)
 - [docs/MILESTONE4-EVIDENCE.md](docs/MILESTONE4-EVIDENCE.md): evidence index
+- [Video walkthrough](https://vimeo.com/1255166519): a loan and its repayment with in-browser zk-SNARK proofs
 - [docs/m4/user-guide.md](docs/m4/user-guide.md): user guide;
   [docs/m4/self-hosting.md](docs/m4/self-hosting.md): run the same stack yourself
 - [docs/m4/analytics/](docs/m4/analytics/README.md): usage analytics of the test round
