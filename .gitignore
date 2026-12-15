@@ -37,6 +37,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 package-lock.json
+# The Docker images and the self-hosting guide install with npm ci
+!/web/package-lock.json
+!/server/package-lock.json
+!/packages/protocol/package-lock.json
 
 # ==============================================================================
 # Circuits (ZK Proofs)
