@@ -26,7 +26,6 @@ its own.
 
 ```sh
 git clone https://github.com/TrustLevel/ZK-Defi-Protocol.git && cd ZK-Defi-Protocol
-git checkout m4-ui            # until M4 is merged
 cp deploy/.env.example deploy/.env
 # edit deploy/.env: PREPROD_BLOCKFROST_API_KEY and RELAYER_WALLET_SEED
 docker compose -f deploy/docker-compose.yml up -d --build
@@ -80,4 +79,5 @@ Caddy fetches the certificate on the next start.
 - Usage counters (see the footer of the app) are kept per day in a Docker volume and
   served at `/api/analytics`. `ANALYTICS_FILE=off` in `deploy/.env` turns them off.
 - Your notes live in your browser's storage. Download each note file and keep it: it is
-  the only way to unlock your collateral.
+  the only way to get your collateral or your share back, and whoever else has it can borrow
+  against the collateral or withdraw the share.

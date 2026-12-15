@@ -50,7 +50,7 @@ const sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
 export function reportMarkdown(s, { source }) {
-  const period = s.days.length ? `${s.days[0]} to ${s.days[s.days.length - 1]}` : `${s.from} to ${s.to} (no data)`;
+  const period = `${s.from} to ${s.to}, with data on ${s.days.length} days${s.days.length ? `: ${s.days.join(", ")}` : ""}`;
   const stepRows = STEPS.filter(([id]) => s.steps[id]).map(([id, label]) => {
     const x = s.steps[id];
     const failed = Object.entries(x.failed).map(([k, n]) => `${k} ${n}`).join(", ") || "–";
@@ -61,7 +61,8 @@ export function reportMarkdown(s, { source }) {
   const walletRows = Object.entries(s.wallets).map(([w, n]) => `| ${w} | ${n} |`);
   return `# M4 test round: usage analytics
 
-Period: ${period} (days with data: ${s.days.length}). Source: the public daily counters
+Period: ${period}.
+Source: the public daily counters
 of the hosted preview (\`${source}\`), raw data in \`analytics-${s.from}_${s.to}.json\`
 next to this report. What is counted, and what never is, is described in
 [\`MILESTONE4.md\`](../../MILESTONE4.md) §6: no address, transaction, commitment,

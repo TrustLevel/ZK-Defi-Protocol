@@ -1,6 +1,7 @@
 # M4 test round: usage analytics
 
-Period: 2026-11-19 to 2026-12-02 (days with data: 4). Source: the public daily counters
+Period: 2026-11-19 to 2026-12-11, with data on 4 days: 2026-11-19, 2026-11-20, 2026-12-01, 2026-12-02.
+Source: the public daily counters
 of the hosted preview (`https://lending.trustlevel.io/api/analytics`), raw data in `analytics-2026-11-19_2026-12-11.json`
 next to this report. What is counted, and what never is, is described in
 [`MILESTONE4.md`](../../MILESTONE4.md) §6: no address, transaction, commitment,
@@ -55,7 +56,8 @@ itself under another name (2026-11-20 and 2026-12-02, counted as `other`).
 - **Repay failures were wallet-side.** Two on 2026-11-19 (class `other`) came from a wallet
   connection that went stale after switching accounts; the app has checked the connected
   account before each signed step since, and reports it as `account_changed` (one on
-  2026-12-01). One repay was declined in the wallet (2026-11-20).
+  2026-12-01). One repay was declined in the wallet on purpose, to test the warning
+  (tester report of 2026-11-20, Part C).
 - **Unlock failures were one bug.** All three (class `network`, 2026-11-20 and
   2026-12-02) were the same app error: a note downloaded before its collateral was locked,
   imported in another browser, could not unlock. It was fixed during the test round and

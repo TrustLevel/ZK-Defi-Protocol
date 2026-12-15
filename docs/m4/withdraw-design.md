@@ -1,11 +1,14 @@
-# Withdraw paths: design draft
+# Withdraw paths: design notes
 
-<!-- DRAFT for the protocol update after the M4 test round. Not committed. -->
+> The design reasoning behind the two withdraw paths. The protocol as built is described in
+> [`MILESTONE3.md`](../MILESTONE3.md) (lender shares and private withdrawal) and
+> [`MILESTONE4.md`](../MILESTONE4.md) §7 (reclaiming collateral); names, encodings and the
+> nullifier sets there take precedence over this page.
 
 Two different kinds of money: **collateral** (a borrower's own 20 ADA, securing their own loan,
 in its own contract) and **liquidity** (lenders' ADA in the pool, from which loans are paid).
-The protocol update covers the **lender side** (§2): lenders get their liquidity and the
-interest it earned back, as privately as borrowers borrow. §1 is parked (see there).
+§1 is the way back for collateral that never backed a loan, §2 the **lender side**: lenders get
+their liquidity and the interest it earned back, as privately as borrowers borrow.
 
 ---
 
@@ -153,9 +156,3 @@ redeems it. The share is a note known only to its owner, redeemed by a proof, li
   should be one formula for both paths (free = pool lovelace − reserve).
 - `lender_nullifiers` grows with every withdrawal, like `used_nullifiers`; the datum size limit
   applies to both.
-
----
-
-## Order
-
-The update ships the lender side (§2) in one new deployment. §1 stays parked.

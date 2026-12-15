@@ -60,7 +60,8 @@ explanation on hover or tap.
    the collateral, including us. Tick "I stored the note file safely".
 4. **Lock 20 ADA collateral** and sign in the wallet.
 
-The browser makes a proof (about 1 to 2 seconds) that adds your collateral's fingerprint to the list of locked collateral.
+The browser makes a proof (about 1 to 4 seconds; the first one of a visit takes longer, because
+the circuit files are loaded) that adds your collateral's fingerprint to the list of locked collateral.
 If your account has no plain ADA output for script collateral, the app first asks you to
 sign a small payment to yourself that creates one.
 
@@ -115,6 +116,9 @@ else's collateral or loans.
   kind happened since yours (other collateral, other repayments, other shares). With few in
   between, an observer can pair your two steps by their time. Waiting until more have happened
   hides them better; the app does not stop you.
+- **What the hosted app could see:** every step's requests reach the same backend, which could in
+  principle connect them by your IP address. It does not log IP addresses. If you do not want to
+  rely on that, connect through Tor or [run the stack yourself](self-hosting.md).
 
 ## Your note
 
@@ -127,6 +131,9 @@ storage belongs to this browser and this site only.
   the collateral was locked works too: the app finds the locked collateral by the note's
   fingerprint. **Download the note again** on the card after a step to keep the history in
   your backup.
+- **Keep it private:** whoever has a collateral note can borrow against your collateral to their
+  own address, and you would have to repay that loan to get the collateral back (the unlock
+  itself always pays account A). Whoever has a share note can withdraw the share to themselves.
 - **Lost the note:** the collateral cannot be unlocked, the share cannot be withdrawn. There is
   no admin and no recovery.
 - **History and accounts:** each card keeps the steps done in this browser, with their

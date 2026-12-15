@@ -90,7 +90,7 @@ Cycles signed with a browser wallet in the web app: in the tester report below (
 | Part | Path |
 |---|---|
 | Tester guide and feedback form | [`docs/m4/user-guide.md`](m4/user-guide.md), [`Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md) |
-| Tester report | [pumbiii, 2026-12-02](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-pumbiii-2026-12-02.md): two full loan cycles, reclaim without a loan, buying and withdrawing a share, recovery from an imported note (re-tested after the fix), tooltips and the analytics a browser sends, and an overall assessment (ease of use 4/5). The report does not fill the per-tooltip rating table of the form. |
+| Tester reports | [pumbiii, 2026-11-20](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-pumbiii-2026-11-20.md): the complete feedback form on the preview of that date (its own pool): a loan cycle, the privacy check on the explorer, recovery from a note, lending, a rating of every tooltip and the user guide. [pumbiii, 2026-12-02](Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-pumbiii-2026-12-02.md): re-test on the M4 pool: two loan cycles, reclaim without a loan, lending, and the fixes to the first findings. The tester drives Chrome with a script and an injected test wallet, as the first report states. |
 | Usage analytics (data + report) | [`docs/m4/analytics/`](m4/analytics/README.md): steps started, confirmed and failed by class, proof times and wallets of the test round (2026-11-19 to 2026-12-11), with observations |
 | Protocol update from the feedback | [`MILESTONE4.md`](MILESTONE4.md) §7: reclaim path, history per position and account, address-separation and timing guidance, recovery from any note file and corrected counters (from the tester report) |
 
@@ -133,17 +133,20 @@ lock, the reclaim and the share purchase, and as the unlock's receiver.
 
 ### ✅ Protocol updates take user feedback into account
 
-[`MILESTONE4.md`](MILESTONE4.md) §7 lists each update with the feedback it comes from: the
-reclaim path (the tester report on the M3 stand), the history per position and account
-(the test run of 2026-12-01), the guidance on address separation and timing (the M3
-review), and the fixes from the tester report of 2026-12-02, re-tested by the tester.
+[`MILESTONE4.md`](MILESTONE4.md) §7 lists each update with where it comes from: the history
+per position and the repeated note download (tester report of 2026-11-20), recovery from any
+note file, honest "one of N" figures and the error class (both tester reports, re-tested by
+the tester), the guidance on address separation and timing (the M3 review), and the reclaim
+path (our own review of the limits M3 documents).
 
 ### ✅ Documentation and tooltips are comprehensible
 
-- The tester report of 2026-12-02 (Part F) checked the tooltips and found that what the
-  browser sends matched what the app says it counts; it rates the overall ease of use 4/5 and
-  knew at every step which account to use ("Each step names A or B, and the new role line
-  on each card helps"). Its one wording point, the anonymity set, was changed (§7).
+- The tester rated the tooltips one by one (report of 2026-11-20, Part F): nine of eleven
+  rated terms got 4 or 5 of 5, and the user guide 4 of 5. The two weaker ones, *Note* (3) and
+  *Anonymity set* (2), were rewritten along the tester's comments, as were the guide's gaps
+  (proof times, what the backend sees, recovery from a note).
+- Both reports rate the ease of use 4 of 5 and confirm that it was clear at every step which
+  account to use.
 - Plain-language glossary for every term and decision point, checked by a test for length
   and form (`web/test/glossary.test.mjs`); user guide, self-hosting guide and the design
   document as listed above.
@@ -158,11 +161,11 @@ review), and the fixes from the tester report of 2026-12-02, re-tested by the te
 | Circuits (real Groth16 proofs, tampered signals, wrong witnesses) | `cd circuits && npm test` | 28 pass |
 | Protocol module (golden tests on the Preprod cycles, MPF roots against Aiken) | `cd packages/protocol && npm test` | 83 pass (+1 live check with `npm run test:live`) |
 | Backend (relayer with real proofs, API, index, analytics vocabulary and report) | `cd server && npm test` | 43 pass |
-| Web app (state, recovery, warnings, separation and timing, history, analytics, glossary) | `cd web && npm test` | 40 pass |
+| Web app (state, recovery, warnings, separation and timing, history, analytics, glossary) | `cd web && npm test` | 44 pass |
 | API cycle end to end on Preprod | `node --env-file=../.env server/scripts/e2e-client.mjs <api>` | cycle above |
 
 ---
 
 ## Immutable evidence
 
-Tag of the submitted stand: [`m4-poa-v1`](https://github.com/TrustLevel/ZK-Defi-Protocol/tree/m4-poa-v1).
+Tag of the submitted stand: [`m4-poa-v2`](https://github.com/TrustLevel/ZK-Defi-Protocol/tree/m4-poa-v2).

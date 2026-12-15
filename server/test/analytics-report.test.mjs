@@ -40,7 +40,8 @@ test("proof times: count, median and slowest bucket per kind", () => {
 
 test("the report names the period, every step and the proof times, and no raw identifiers", () => {
   const md = reportMarkdown(summarize(days, { from: "2026-12-01", to: "2026-12-31" }), { source: "https://example.org/api/analytics" });
-  assert.match(md, /2026-12-02 to 2026-12-03/);
+  assert.match(md, /Period: 2026-12-01 to 2026-12-31/);
+  assert.match(md, /with data on 2 days: 2026-12-02, 2026-12-03/);
   assert.match(md, /\| Lock collateral \| 4 \| 3 \| 1 \|/);
   assert.match(md, /\| Reclaim \| 1 \| 1 \| 0 \|/);
   assert.match(md, /\| append \| 4 \| 1\.3 s \| 1\.4 s \|/);

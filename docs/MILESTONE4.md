@@ -24,7 +24,7 @@ The milestone as defined in the Catalyst portal, and where each part is delivere
 | Comprehensive documentation and tooltips | In-app tooltips and guidance, user guide, self-hosting guide, video walkthrough (§8) |
 | **AC:** interact with the protocol privately, without revealing transaction or collateral details | Privacy design of the UI, address separation and timing guidance (§5) |
 | **AC:** protocol updates take user feedback into account | §7 |
-| **AC:** documentation and tooltips are comprehensible | §8, rated by the testers |
+| **AC:** documentation and tooltips are comprehensible | §8, with the tester's ratings |
 | **Evidence:** UI code, user-testing analytics, documentation + tooltips + video on GitHub | `web/`, `server/`, `packages/protocol/`, `docs/m4/` |
 
 The UI adds no new trust: every action is authorized by a zk-SNARK proof verified
@@ -166,6 +166,15 @@ the share's payout. The UI names the account to use at each step.
 
 ## 5. Privacy in the UI
 
+**Fixed amounts.** M1 sketches a flow in which the user selects a loan amount (p. 12) and
+asks that the exact values of collateral, loans and repayments remain private (p. 15). On
+Cardano every output shows its value, so a freely chosen amount would identify its position
+on-chain, whatever the proof hides. The protocol therefore uses one denomination per pool
+(MILESTONE3 §7, point 1), and the UI follows it: requesting a loan means borrowing one unit
+of 10 ADA against one unit of 20 ADA collateral, and a larger loan is several positions.
+Collateral is verified by the proof that one of the locked units backs the loan; each unit
+covers one loan, so no amount is part of the proof.
+
 On a transparent ledger the proofs hide which collateral backs which loan, which
 repayment frees which collateral and which share pays out to whom. What can still link a
 user's steps is the accounts and the timing (MILESTONE3 §5, Privacy boundary). The UI
@@ -284,10 +293,12 @@ ships.
   with the reclaimed note and a reclaim after a borrow were refused; borrow `34559203…`,
   repay `116f6288…`, unlock `c8063422…`, share payout `3f150086…`. Golden tests on this
   cycle: `packages/protocol/test/cycles.test.mjs`.
-- **From the feedback.** The tester report on the M3 stand named "no withdrawal without a
-  loan" among the protocol's limits; the M4 feedback form asks testers to reclaim
-  collateral themselves (Part E), and the tester report of 2026-12-02 reclaimed collateral
-  directly, including from an imported note.
+- **Where it comes from.** Our own review: "no withdrawal without a loan" is a limit M3
+  documents (MILESTONE3 §5), and the way through a loan depends on free liquidity in the
+  pool. The tester, asked about it in the report of 2026-11-20, rated the need for a direct
+  way 2 of 5 and pointed out that it shows that the collateral never backed a loan; the app
+  says so before the reclaim. The report of 2026-12-02 tests the path, including from an
+  imported note.
 
 ### History per position and the connected account's role
 
@@ -302,8 +313,9 @@ ships.
 - **Where.** `web/lib/notes.js` (`recordStep`, `roleOf`, `stepTxOf`; tests
   `web/test/history.test.mjs`), `web/components/NoteHistory.jsx`, the position and share
   cards and the Borrow and Lend tabs.
-- **From the feedback.** The test round on the preview (2026-12-01) asked for the history
-  to be visible per wallet when switching between accounts.
+- **From the feedback.** The tester report of 2026-11-20 asked for all transaction links of a
+  position after it is done ("a history per card") and for a note download that includes the
+  collateral reference. Our own test run of 2026-12-01 added the view per connected account.
 
 ### Guidance and warnings on address separation and timing
 
@@ -343,11 +355,12 @@ ships.
   `anonymitySets`), `web/lib/flow.js`, `web/lib/notes.js` (`visibleFor`),
   `web/lib/analytics.js`; tests `web/test/position.test.mjs`, `separation.test.mjs`,
   `history.test.mjs`, `analytics.test.mjs`.
-- **From the feedback.** The tester run of pumbiii (2026-12-02) found that an imported note
-  could not unlock or reclaim, that this failure was counted as a network error, that the
-  "one of N" figures counted every collateral and repayment ever, and that the account
-  filter hid a position after switching to account B.
-- **Checked, not reproduced.** The same report lists the progress line "Sending the proof to
+- **From the feedback.** The tester reports of 2026-11-20 and 2026-12-02 found that an
+  imported note could not unlock or reclaim, that this failure was counted as a network
+  error, and that the "one of N" figures counted every collateral and repayment ever; the
+  second also found that the account filter hid a position after switching to account B.
+  The tester re-tested the recovery after the fix.
+- **Checked, not reproduced.** The report of 2026-12-02 lists the progress line "Sending the proof to
   the relayer (it pays the fee)" during a reclaim. A reclaim is signed and paid by account A
   and never goes through the relayer: the app emits that line only for borrow, unlock and
   share withdrawals (`web/lib/flow.js`), and the tester's own network log of both reclaims
