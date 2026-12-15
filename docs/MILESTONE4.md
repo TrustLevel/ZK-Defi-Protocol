@@ -230,13 +230,12 @@ every request their browser sent. After the test round, the counters are publish
 `docs/m4/analytics/` as data and a report.
 
 **Feedback.** Independent testers follow the feedback form
-(`docs/Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`). Its core parts are what
-every run reports: full loan cycles, buying and withdrawing a share, the tooltips and the
-user guide together with what the browser sends, reclaiming collateral without a loan, the
-findings and an assessment. Optional checks go deeper: wallet setup, a privacy check on the
-explorer including the address-separation and timing guidance, recovering a position from
-its note, a rating per tooltip, and what testers expected to be able to do and could not.
-The reports are published in `docs/Tester-Feedback/`.
+(`docs/Tester-Feedback/MILESTONE4-TESTER-FEEDBACK-TEMPLATE.md`): wallet setup, one full
+loan cycle, a privacy check on the explorer including the address-separation and timing
+guidance, recovering a position from its note, reclaiming collateral without a loan,
+buying and withdrawing a share, rating every tooltip and the user guide, and what they
+expected to be able to do and could not. The reports are published in
+`docs/Tester-Feedback/`.
 
 ---
 
@@ -287,7 +286,7 @@ ships.
   cycle: `packages/protocol/test/cycles.test.mjs`.
 - **From the feedback.** The tester report on the M3 stand named "no withdrawal without a
   loan" among the protocol's limits; the M4 feedback form asks testers to reclaim
-  collateral themselves (Part G), and the tester report of 2026-12-02 reclaimed collateral
+  collateral themselves (Part E), and the tester report of 2026-12-02 reclaimed collateral
   directly, including from an imported note.
 
 ### History per position and the connected account's role
