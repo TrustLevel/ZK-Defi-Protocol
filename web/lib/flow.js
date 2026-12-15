@@ -10,6 +10,7 @@
 //   { type: "sign" }                     waiting for the wallet
 //   { type: "submitted", txHash }
 //   { type: "confirming" }               waiting for the chain and the index
+//   { type: "confirmed" }                the step shows in the chain state
 //   { type: "retry", reason }            the pool moved; proving again
 import { MeshTxBuilder, deserializeAddress } from "@meshsdk/core";
 import {
@@ -64,7 +65,10 @@ export async function waitFor(on, predicate, what) {
   on({ type: "confirming" });
   for (let i = 0; i < 90; i++) {
     const state = await getState();
-    if (predicate(state)) return state;
+    if (predicate(state)) {
+      on({ type: "confirmed" });
+      return state;
+    }
     await sleep(5000);
   }
   throw new Error(`Timed out waiting for the ${what} to appear on-chain.`);
@@ -87,7 +91,13 @@ export async function ensureCollateral(on, account) {
   const unsigned = await buildCollateralSplit(newBuilder(), { payer });
   await signAndSubmit(on, account, unsigned);
   on({ type: "confirming" });
-  for (let i = 0; i < 60 && !hasCollateral((await payerOf(account)).utxos); i++) await sleep(5000);
+  for (let i = 0; i < 60; i++) {
+    if (hasCollateral((await payerOf(account)).utxos)) {
+      on({ type: "confirmed" });
+      return;
+    }
+    await sleep(5000);
+  }
 }
 
 // 1. Deposit from account A. The note must already be backed up.

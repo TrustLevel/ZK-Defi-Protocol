@@ -1,6 +1,7 @@
 "use client";
 
 import Term from "./Term";
+import { visibleEvents } from "../lib/progress";
 
 // Progress of a running step, from the events lib/flow.js reports.
 const PROOF_NAME = {
@@ -21,22 +22,14 @@ function line(e) {
     case "relaying": return "Sending the proof to the relayer (it pays the fee)…";
     case "submitted": return `✓ Submitted ${e.txHash.slice(0, 10)}…`;
     case "confirming": return "Waiting for the chain…";
+    case "confirmed": return "✓ Confirmed on-chain";
     case "retry": return `↻ ${e.reason}`;
     default: return null;
   }
 }
 
 export default function Progress({ events }) {
-  // collapse consecutive stages of the same proof into one line
-  const lines = [];
-  for (const e of events) {
-    const text = line(e);
-    if (!text) continue;
-    const prev = lines[lines.length - 1];
-    if (e.type === "proof" && prev?.kind === e.kind && !prev.done) lines[lines.length - 1] = { text, kind: e.kind, done: e.stage === "done" };
-    else if (e.type === "confirming" && prev?.type === "confirming") continue;
-    else lines.push({ text, kind: e.type === "proof" ? e.kind : null, done: e.stage === "done", type: e.type, txHash: e.txHash });
-  }
+  const lines = visibleEvents(events).map((e) => ({ text: line(e), txHash: e.txHash })).filter((l) => l.text);
   return (
     <ul className="space-y-1 font-mono text-xs text-muted">
       {lines.map((l, i) => (

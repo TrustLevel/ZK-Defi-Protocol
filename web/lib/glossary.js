@@ -8,7 +8,7 @@ export const GLOSSARY = {
   },
   note: {
     term: "Note",
-    text: "A small file with the secret behind your position. It is the only key to your collateral: whoever has it can unlock the 20 ADA, and without it nobody can, not even us. It never leaves your browser unless you download it.",
+    text: "A small file with the secret behind your position or share. Without it nobody can get your money back, not even us. Keep it private: whoever has it can borrow against your collateral to their own address, and you would have to repay that loan first, or withdraw your share to themselves. It never leaves your browser unless you download it.",
   },
   secret: {
     term: "Secret",
@@ -36,7 +36,7 @@ export const GLOSSARY = {
   },
   relayer: {
     term: "Relayer",
-    text: "A service that submits your borrow and unlock and pays their fees, so your wallet does not show up in them. It cannot redirect the money: the loan proof names the receiving account, and the unlock always pays the account that locked the collateral. It learns no secret.",
+    text: "A service that submits your borrow, your unlock and the withdrawal of a share and pays their fees, so your wallet does not show up in them. It cannot redirect the money: the borrow and withdraw proofs name the receiving account, and the unlock always pays the account that locked the collateral. It learns no secret.",
   },
   accountA: {
     term: "Account A",
