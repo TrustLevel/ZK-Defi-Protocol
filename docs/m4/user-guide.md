@@ -45,12 +45,21 @@ receives the share's payout), each account is funded on its own, and each new po
 share gets fresh accounts. An account that already did one position ties it to the next. The
 app warns before a step that would break one of these.
 
+![The Borrow tab with account A connected and the guide on keeping accounts apart](images/accounts.png)
+
 ## The cycle
 
 The app has three tabs. **Pool** shows what everyone can see. **Borrow** holds your
 positions. **Lend** holds your pool shares. Each position card shows two panels: *What you know*
 and *What the chain sees* for the next step. Words with a dotted underline have an
 explanation on hover or tap.
+
+![The Pool tab: free liquidity, interest, the fixed units, the anonymity set and the latest transactions as the chain shows them](images/pool.png)
+
+![A tooltip: hovering over "anonymity set" explains the term](images/tooltip.png)
+
+From *Borrow* to *Unlock*, the screenshots below follow one demo position on the preview pool; its
+four transactions are listed in the last one.
 
 ### 1. Lock collateral (account A)
 
@@ -65,6 +74,8 @@ the circuit files are loaded) that adds your collateral's fingerprint to the lis
 If your account has no plain ADA output for script collateral, the app first asks you to
 sign a small payment to yourself that creates one.
 
+![A new position: note downloaded, ready to lock 20 ADA from account A](images/lock.png)
+
 ### 2. Borrow (to account B)
 
 1. In the wallet, switch to **account B**, then press **Reconnect** in the app.
@@ -75,12 +86,19 @@ The proof says "one of the N locked collaterals is mine" and names B as the rece
 the relayer cannot send the loan anywhere else. If you try to send the loan to the account
 that locked the collateral, the app warns you before anything happens.
 
+![Borrow: the loan goes to account B, the chain does not see which collateral backs it](images/borrow.png)
+
+The grey box is the timing hint: in this example no other collateral was locked after this one,
+so waiting would hide the loan better.
+
 ### 3. Repay (account B)
 
 1. With **account B** connected, **Repay 10.5 ADA** and sign.
 
 The repayment shows the loan's tag (by design) and adds a second tag, the repayment marker,
 to the list of repaid loans.
+
+![Repay: 10.5 ADA from account B](images/repay.png)
 
 ### 4. Unlock (back to account A)
 
@@ -89,6 +107,16 @@ to the list of repaid loans.
 The proof says "my repayment marker is in the list of repaid loans" without saying which
 one, so the unlock cannot be tied to your loan. The 20 ADA go to the account that locked
 the collateral, as fixed when it was locked.
+
+![Unlock: the relayer pays the fee, the collateral returns to the account that locked it](images/unlock.png)
+
+"One of 1" in this example is honest: it was the first loan ever repaid on this pool, so its
+unlock had nothing to hide among yet. The number grows with every repayment whose collateral is
+still locked.
+
+Afterwards the card shows the position as done, with the transaction of each step:
+
+![A finished position with its history of four transactions](images/done.png)
 
 ### Reclaim instead (back to account A, no loan)
 
@@ -103,6 +131,8 @@ The proof says "this collateral is mine" and reveals its loan tag. The pool reco
 so no loan can ever be taken against this collateral, and the 20 ADA go back to account A.
 The chain learns that this collateral never backed a loan. It learns nothing about anyone
 else's collateral or loans.
+
+![Reclaim: the collateral goes back to account A without a loan](images/reclaim.png)
 
 ## Check the privacy yourself
 
@@ -160,6 +190,8 @@ What the chain cannot see: which withdrawal belongs to which purchase, how long 
 what you earned. Everyone who withdraws against the same pool state receives the same amount.
 The app warns you if B is the account that bought the share, and when only a few shares are in
 the pool.
+
+![A share in the pool, ready to be withdrawn to account B at the current share price](images/share.png)
 
 **When you can withdraw.** Withdrawals are paid from the ADA that is actually in the pool, not
 lent out. When most of it is lent out, the Lend tab shows that no share is withdrawable right
