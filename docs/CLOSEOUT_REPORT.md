@@ -115,9 +115,6 @@ took considerably longer than the six months planned, most of it spent on the zk
 making the privacy hold against people trying to break it. The documentation says plainly what
 stays visible on a public ledger, so that nobody expects more privacy than the protocol gives.
 
-Thank you to the Catalyst community for the funding, to the reviewers, and to the testers
-pumbiii and pinusch100.
-
 ## 12. Links to other relevant project sources or documents
 
 - Repository (Apache-2.0): https://github.com/TrustLevel/ZK-Defi-Protocol
