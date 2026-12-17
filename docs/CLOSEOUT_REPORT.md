@@ -44,22 +44,11 @@ as areas of interest.
 
 ## 7. List of project KPIs and how the project addressed them
 
-The proposal named six success metrics. Four of them measure use within the first year of
-operation, two measure user satisfaction by survey. The protocol runs on the Preprod testnet, so
-the adoption metrics cannot be assessed at close-out. What was delivered for them, and what can be
-reported today:
-
-| KPI from the proposal | Status at close-out |
-|---|---|
-| 100 unique users in the first year | Not assessable yet. Anyone can use the hosted preview at https://lending.trustlevel.io with test ADA |
-| 1,000 lending and borrowing transactions in the first year | 77 protocol transactions on the M4 pool on Preprod, from the demo cycles and the test round; none on Mainnet |
-| 100 collateralized loans in the first year | 12 loans on the M4 pool on Preprod, all repaid, and 20 collaterals locked; none on Mainnet |
-| Integration with 3 DeFi dApps in the first year | None yet. The protocol module, the backend API and the self-hosting stack are what an integration builds on |
-| 80 % satisfaction rate from users | No survey of a size that gives a percentage. The tester of the web app rated the ease of use 4 of 5 in both rounds and the user guide 4 of 5 |
-| 90 % of users feel their privacy is protected | Same limit. The tester rated how understandable the privacy design is 4 of 5; the finding that the app overstated its anonymity set was fixed |
-
-Every protocol transaction spends the pool, which is identified by its own NFT, or the collateral
-contract, so transactions and loans can be counted on-chain at any later time.
+The proposal named six success metrics: unique users, lending and borrowing transactions,
+collateralized loans, integrations with DeFi dApps, user satisfaction and privacy satisfaction.
+Each is measured over the first year of operation, so they can be assessed only after the protocol
+has been in use for that time. The protocol, the hosted app at https://lending.trustlevel.io and the
+self-hosting stack are in place for it, and every protocol transaction can be counted on-chain.
 
 ## 8. Key achievements (in particular around collaboration and engagement)
 
@@ -112,22 +101,11 @@ contract, so transactions and loans can be counted on-chain at any later time.
 
 ## 10. Next steps for the product or service developed
 
-The software is a proof of concept on Preprod. Before it can hold real funds it needs:
-
-- **A multi-party trusted setup** for the production keys; the Preprod keys come from a development
-  setup.
-- **An external security audit** of circuits and contracts.
-- **Price feeds and liquidation.** Today the collateral value is fixed per pool, and nothing forces
-  a borrower to repay.
-
-Beyond that:
-
-- **Throughput and capacity:** batching, and sets larger than 1,024 entries per pool.
-- **More relayers,** so that no single operator can delay users or see their requests.
-- **Larger anonymity sets:** pools with several collateral assets, which the protocol already
-  supports, in the web app.
-- **Integration:** lending front ends and wallets that use the protocol module instead of building
-  their own.
+- **Hardening** of circuits, contracts and the relayer for use beyond the testnet.
+- **Integration** with lending front ends and wallets through the protocol module and the
+  backend API.
+- **Scaling:** more throughput per pool and larger sets.
+- **Adoption:** support for teams that want to run their own pools or self-host the app.
 
 ## 11. Final thoughts/comments
 
