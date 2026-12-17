@@ -6,6 +6,11 @@ it, repay and reclaim the collateral. Every action is authorized by a Groth16
 zk-SNARK proof verified **on-chain** by Aiken validators. There is no admin and no
 signature on any path: the proof is the authorization.
 
+## Project close-out
+
+- [docs/CLOSEOUT_REPORT.md](docs/CLOSEOUT_REPORT.md): Catalyst close-out report with an
+  overview of every milestone, KPIs, learnings and next steps
+
 ## Milestone 4
 
 Milestone 4 (User Interface for Private DeFi Transactions) is a web app on Cardano
